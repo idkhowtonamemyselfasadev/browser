@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-28 — two months on the browser, round 34 (part eighty-eight: the history page, third look)
+
+- **Deleting a site from the history page takes what you typed there too.** "Forget this
+  site", deleting its rows, a search delete and a time-range delete all left that site's
+  form drafts and remembered box values in config.json.
+- **Pages deleted while the encrypted history was locked lose their thumbnails, page
+  words and reading places** once it is unlocked; before, those stayed on disk with
+  nothing pointing at them.
+
 ## 2026-11-28 — Discord really stays signed in now (fix 367)
 
 - **The goodbye is a real one.** The earlier fix sent each page script-made

@@ -23642,6 +23642,49 @@ check("366 download again goes out in the virtual browser the file came from",
       _seen366.get("session") == "s366" and _seen366.get("url", "").startswith("https://dl366"),
       str(_seen366))
 
+# 368: history-page deletes take the site's form data along; rows deleted
+# while sealed lose their extras at unlock
+_fd368 = br.config.get("formDrafts")
+_fh368 = br.config.get("formHistory")
+_hist368 = list(br.history)
+_save368 = br.save_config
+_sh368 = br.save_history
+br.save_config = lambda *a, **k: None
+br.save_history = lambda *a, **k: None
+try:
+    br.config["formDrafts"] = {"https://gone368.example/f": {"q": "x"},
+                               "https://stay368.example/f": {"q": "y"}}
+    br.config["formHistory"] = {"https://row368.example/s": {"q": ["z"]}}
+    br.history.append({"url": "https://gone368.example/a", "title": "g", "t": 1})
+    br.history.append({"url": "https://row368.example/b", "title": "r", "t": 2})
+    br.forget_history_site("gone368.example")
+    br.delete_history_entries(["https://row368.example/b"])
+    _drafts368 = sorted(br.config.get("formDrafts") or {})
+    _boxes368 = sorted(br.config.get("formHistory") or {})
+    _seen368 = []
+    _fe368 = br._forget_history_extras
+    br._forget_history_extras = lambda urls=None: _seen368.append(set(urls))
+    try:
+        br._sealed_drops_done([{"url": "https://sealed368.example/x"},
+                               {"url": "https://kept368.example/y"}],
+                              [{"url": "https://kept368.example/y"}])
+    finally:
+        br.__dict__.pop("_forget_history_extras", None)
+finally:
+    br.history[:] = _hist368
+    br.save_config = _save368
+    br.save_history = _sh368
+    for _k368, _v368 in (("formDrafts", _fd368), ("formHistory", _fh368)):
+        if _v368 is None:
+            br.config.pop(_k368, None)
+        else:
+            br.config[_k368] = _v368
+check("368 a site deleted from the history page loses its typed form data",
+      _drafts368 == ["https://stay368.example/f"] and _boxes368 == [],
+      str((_drafts368, _boxes368)))
+check("368 rows deleted while the history was sealed lose their extras at unlock",
+      _seen368 == [{"https://sealed368.example/x"}], str(_seen368))
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 

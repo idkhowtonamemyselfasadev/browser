@@ -57375,8 +57375,10 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             drops = getattr(self, "_history_drops", None) or []
             self._history_drops = []
             if drops:
+                sealed = rows
                 rows = [e for e in rows
                         if not any(gone(e) for gone in drops)]
+                self._sealed_drops_done(sealed, rows)
             held = list(self.history)
             self.history[:] = rows + [e for e in held if e not in rows]
             if not self.history_encrypted():
@@ -66229,8 +66231,10 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             drops = getattr(self, "_history_drops", None) or []
             self._history_drops = []
             if drops:
+                sealed = rows
                 rows = [e for e in rows
                         if not any(gone(e) for gone in drops)]
+                self._sealed_drops_done(sealed, rows)
             held = list(self.history)
             self.history[:] = rows + [e for e in held if e not in rows]
             self._history_locked = False
@@ -75408,6 +75412,8 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             self.history = keep
             self.save_history()
             self._history_dropped(old)
+            # its drafts and remembered box values too (368)
+            self._forget_form_data_after(old)
         return gone
 
     def delete_history_matching(self, query="", since=None, until=None,
@@ -75431,6 +75437,8 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         self.history = [e for e in self.history if id(e) not in doomed]
         self.save_history()
         self._history_dropped(old)
+        # its drafts and remembered box values too (368)
+        self._forget_form_data_after(old)
         return len(doomed)
 
     #: how long a history delete can be taken back (the page offers it
@@ -75530,6 +75538,23 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                         pass
         return changed
 
+    def _sealed_drops_done(self, sealed, kept):
+        """Rows deleted while the history was shut, now that they have
+        been read: their thumbnails, page words and places. Worked out
+        from the rows in memory alone, they were never seen and stayed
+        on disk with nothing pointing at them (368)."""
+        here = {str(e.get("url", "")) for e in list(kept) + list(self.history)
+                if isinstance(e, dict)}
+        gone = {str(e.get("url", "")) for e in sealed
+                if isinstance(e, dict)} - here
+        gone.discard("")
+        if gone:
+            try:
+                self._forget_history_extras(gone)
+            except (OSError, RuntimeError):
+                pass
+        return gone
+
     def _history_dropped(self, before):
         """After the history was cut down from `before`: the extras of
         every page that no entry holds any more. (And the undo record of
@@ -75585,6 +75610,8 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             self._note_history_undo(old)
             self.save_history()
             self._history_dropped(old)
+            # its drafts and remembered box values too (368)
+            self._forget_form_data_after(old)
         return gone
 
     def forget_history_site(self, host):
@@ -75599,6 +75626,9 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             where = _hist_host(entry.get("url", ""))
             return where == host or where.endswith("." + host)
         self._drop_from_sealed(of_site)
+        # forgotten means what was typed there as well, sealed history
+        # or not -- the other "forget this site" did this already (368)
+        self._forget_form_data([host])
         for entry in self.history:
             if of_site(entry):
                 continue
@@ -75609,6 +75639,8 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             self._note_history_undo(old)    # the same list, see above
             self.save_history()
             self._history_dropped(old)
+            # its drafts and remembered box values too (368)
+            self._forget_form_data_after(old)
         # and its place in the address bar's memory (hosts.json): left
         # there, the bar went on completing the site he had just had
         # forgotten, and offering it as "did you mean"
