@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-11-29 — two months on the browser, round 36 (part ninety: the password vault, third look)
+
+- **Merging duplicate logins keeps the live two-factor secret.** The oldest login's
+  secret stayed beside the newest password, so after setting up 2FA again the merged
+  login could not make a working code. The newest one wins; the older one is kept as a
+  hidden field, not thrown away.
+- **A merge keeps the twins' earlier passwords**, their star and their title; it kept
+  only their current passwords before.
+- **A merge the store refuses changes nothing** instead of showing a merged login that
+  was never saved.
+- **Importing a Chrome/Firefox CSV into 1Password leaves unchanged passwords alone.**
+  With the password held out of memory, every row looked newer: the store's password
+  was overwritten and no history was kept.
+
 ## 2026-11-29 — two months on the browser, round 35 (part eighty-nine: bookmarks, third look)
 
 - **A locked folder takes nothing new.** "New folder" on a locked folder, or bookmarking

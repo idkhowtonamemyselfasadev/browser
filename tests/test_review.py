@@ -23719,6 +23719,54 @@ check("369 markdown export keeps links with brackets whole",
 check("369 merging the mirror saves once, not once per link",
       _added369 == 5 and _nsaves369 == 1, str((_added369, _nsaves369)))
 
+# 370: merging duplicate logins keeps the newest 2FA secret (the old one
+# hidden), the twins' earlier passwords, the star; a failed save leaves
+# the survivor as it was; a CSV into a lazy store compares real passwords
+_mv370 = B.PasswordVault(_Path(_tempfile.mkdtemp(dir=str(B.CONFIG_FILE.parent))))
+_a370 = _mv370.add_item({"type": "login", "host": "m370.example", "username": "u",
+                         "password": "old", "totp": "JBSWY3DPEHPK3PXP"})
+_b370 = _mv370.add_item({"type": "login", "host": "m370.example", "username": "u",
+                         "password": "new", "totp": "KRSXG5CTMVRXEZLU", "fav": True})
+_a370["created"], _a370["changed"] = 100, 100
+_b370["created"], _b370["changed"] = 200, 300
+_b370["history"] = [{"password": "ancient", "when": 50}]
+_k370 = _mv370.merge([_a370["id"], _b370["id"]])
+_hist370 = [h["password"] for h in (_k370 or {}).get("history") or []]
+check("370 a merge keeps the newest 2FA secret, the old one hidden, and every earlier password",
+      _k370 is not None and _k370["password"] == "new"
+      and _k370["totp"] == "KRSXG5CTMVRXEZLU" and _k370.get("fav")
+      and any(r["value"] == "JBSWY3DPEHPK3PXP" and r["secret"] for r in _k370["custom"])
+      and "old" in _hist370 and "ancient" in _hist370,
+      str((_k370 and _k370.get("totp"), _hist370)))
+_c370 = _mv370.add_item({"type": "login", "host": "f370.example", "username": "u",
+                         "password": "x1"})
+_d370 = _mv370.add_item({"type": "login", "host": "f370.example", "username": "u",
+                         "password": "x2"})
+_c370["created"], _d370["created"], _d370["changed"] = 1, 2, 999
+_sv370 = _mv370._save
+_mv370._save = lambda *a, **k: False
+try:
+    _r370 = _mv370.merge([_c370["id"], _d370["id"]])
+finally:
+    _mv370._save = _sv370
+check("370 a merge the store refuses leaves the login as it was",
+      _r370 is None and _c370["password"] == "x1" and not _c370.get("history"),
+      str((_r370, _c370.get("password"))))
+class _Lazy370(_Lazy50):
+    def secret(self, item_id, field):
+        return "same370" if field == "password" else ""
+_lp370 = _Lazy370()
+_lp370.stored = [{"id": "r1", "type": "login", "host": "l370.example",
+                  "username": "u", "remote": True, "hasPassword": True}]
+_lv370 = B.PasswordVault(_Path(_tempfile.mkdtemp(dir=str(B.CONFIG_FILE.parent))),
+                         provider=_lp370)
+for _it370 in _lv370.items():
+    _it370["remote"] = True
+    _it370.pop("password", None)
+_res370 = _lv370.import_csv("name,url,username,password\nl,https://l370.example/,u,same370\n")
+check("370 a CSV into a 1Password store leaves an unchanged password alone",
+      tuple(_res370)[:2] == (0, 0), str(_res370))
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 

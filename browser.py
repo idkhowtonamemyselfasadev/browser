@@ -15488,10 +15488,30 @@ class PasswordVault:
         keep = rows[0]
         newest = max(rows, key=lambda r: (int(r.get("changed") or 0),
                                           int(r.get("used") or 0)))
+        # put back as it was if the store will not take the result: the
+        # page showed a merge that was never saved (370)
+        before = json.loads(json.dumps(keep))
         for other in rows[1:]:
             if other.get("password") and other["password"] != \
                     newest.get("password"):
                 self._remember_password(keep, other["password"])
+            # the twins' own earlier passwords: deleted with them, a
+            # password a site still took was gone (370)
+            past = keep.setdefault("history", [])
+            have = {h.get("password") for h in past}
+            for h in other.get("history") or []:
+                if (isinstance(h, dict) and h.get("password")
+                        and h["password"] not in have
+                        and h["password"] != newest.get("password")):
+                    past.append({"password": h["password"],
+                                 "when": int(h.get("when") or 0)})
+                    have.add(h["password"])
+            past.sort(key=lambda h: -int(h.get("when") or 0))
+            del past[20:]
+            if other.get("fav"):
+                keep["fav"] = True
+            if not str(keep.get("title") or "").strip() and other.get("title"):
+                keep["title"] = other["title"]
             if len(str(other.get("note", ""))) > len(str(keep.get("note",
                                                                   ""))):
                 keep["note"] = other["note"]
@@ -15503,12 +15523,27 @@ class PasswordVault:
             for row in other.get("custom") or []:
                 if row["name"] not in [r["name"] for r in keep["custom"]]:
                     keep["custom"].append(dict(row))
+        # the newest login's two-factor secret goes with its password:
+        # the oldest one's stayed, a dead secret beside a live password
+        # after 2FA was set up again (370). The old one is kept, hidden.
+        if (newest is not keep and newest.get("totp")
+                and newest["totp"] != keep.get("totp")):
+            if keep.get("totp"):
+                names = [r["name"] for r in keep["custom"]]
+                label, n = "Earlier 2FA secret", 2
+                while label in names:
+                    label, n = "Earlier 2FA secret %d" % n, n + 1
+                keep["custom"].append({"name": label, "value": keep["totp"],
+                                       "secret": True})
+            keep["totp"] = newest["totp"]
         if newest is not keep and newest.get("password"):
             self._remember_password(keep, keep.get("password", ""))
             keep["password"] = newest["password"]
             keep["changed"] = int(newest.get("changed") or time.time())
         keep["used"] = max(int(r.get("used") or 0) for r in rows)
         if not self._save(keep):
+            keep.clear()
+            keep.update(before)
             return None
         for other in rows[1:]:
             self.delete_item(other.get("id"))
@@ -16245,7 +16280,19 @@ class PasswordVault:
                     self.items().remove(fresh)
                     skipped += 1
             else:
-                newer = existing.get("password") != password
+                current = existing.get("password")
+                if (not eager and current is None
+                        and existing.get("remote")):
+                    # a lazy store (1Password) holds the password out of
+                    # memory: compared with nothing, every row looked
+                    # newer, the store's password was overwritten and no
+                    # history was kept (370)
+                    current = self.provider.secret(existing.get("id"),
+                                                   "password")
+                    if current is None:
+                        skipped += 1
+                        continue
+                newer = current != password
                 # an empty note or two-factor secret is filled in from the
                 # file, also when the password is the same
                 fill = {k: v for k, v in (("note", note), ("totp", totp))
@@ -16259,8 +16306,7 @@ class PasswordVault:
                     # the one it replaces is kept, as every other change
                     # of password keeps it: a stale export used to
                     # overwrite a working password with no way back
-                    self._remember_password(existing,
-                                            existing.get("password", ""))
+                    self._remember_password(existing, current or "")
                     existing["password"] = password
                     existing["changed"] = now
                 existing.update(fill)
