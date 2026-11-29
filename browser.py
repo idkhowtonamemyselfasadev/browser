@@ -15669,8 +15669,12 @@ class PasswordVault:
             return 0
         salt = os.urandom(16)
         key = _derive_key(str(passphrase), salt)
-        body = _seal(key, json.dumps({"items": rows}).encode(),
-                     aad=VAULT_EXPORT_MAGIC)
+        # the never-save list too: restored without it, every site he
+        # had said "never" to was offered again (371)
+        body = _seal(key, json.dumps(
+            {"items": rows,
+             "never": list(self.data.get("never") or [])}).encode(),
+            aad=VAULT_EXPORT_MAGIC)
         try:
             target = Path(str(path))
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -15700,9 +15704,17 @@ class PasswordVault:
         if plain is None:
             return -1
         try:
-            rows = json.loads(plain.decode()).get("items") or []
-        except (ValueError, UnicodeDecodeError):
+            sealed = json.loads(plain.decode())
+            rows = sealed.get("items") or []
+            never = sealed.get("never") or []
+        except (ValueError, UnicodeDecodeError, AttributeError):
             return -1
+        was_never = list(self.data.get("never") or [])
+        if self.provider.eager and isinstance(never, list):
+            have = set(was_never)
+            self.data["never"] = was_never + [
+                str(h) for h in never
+                if isinstance(h, str) and h and h not in have]
         # "instead of what is there" only for a store this writes whole:
         # a remote one is never told to delete, so emptying the list
         # here only emptied the screen
@@ -15723,6 +15735,7 @@ class PasswordVault:
                 # "Imported" over rows that vanish at the next start, and
                 # a replace must not leave the old list emptied
                 self.items()[:] = was_items
+                self.data["never"] = was_never
                 return -1
             return taken
         return self._store_imported(self.items()[-taken:] if taken else [])
@@ -15827,6 +15840,14 @@ class PasswordVault:
                 if uris and isinstance(uris[0], dict):
                     first = str(uris[0].get("uri") or "")
                 item["host"] = first or str(row.get("name") or "")
+                # the other addresses of the login, kept on it rather
+                # than dropped: only the first was ever read (371)
+                more = [str(u.get("uri") or "") for u in uris[1:]
+                        if isinstance(u, dict) and u.get("uri")]
+                if more:
+                    item["custom"] = [{"name": "Website %d" % (n + 2),
+                                       "value": u, "secret": False}
+                                      for n, u in enumerate(more)]
                 item["username"] = str(login.get("username") or "")
                 item["password"] = str(login.get("password") or "")
                 item["totp"] = str(login.get("totp") or "")
@@ -15835,14 +15856,33 @@ class PasswordVault:
                 item["cardholder"] = str(card.get("cardholderName") or "")
                 item["number"] = str(card.get("number") or "")
                 item["brand"] = str(card.get("brand") or "")
-                month = str(card.get("expMonth") or "").zfill(2)
-                year = str(card.get("expYear") or "")
-                item["expiry"] = ("%s/%s" % (month, year[-2:])
-                                  if year else "")
+                month = str(card.get("expMonth") or "").strip()
+                year = str(card.get("expYear") or "").strip()
+                # both or nothing: no month came out as a real-looking
+                # "00/27" (371)
+                item["expiry"] = ("%s/%s" % (month.zfill(2), year[-2:])
+                                  if month and year else "")
                 item["cvv"] = str(card.get("code") or "")
             if kind == "note":
                 item["body"] = str(row.get("notes") or "")
-            extra = []
+            ident = row.get("identity") or {}
+            if kind == "identity" and isinstance(ident, dict):
+                # came across as a title and a note: every name, address
+                # and number was dropped, and two "Home"s were one (371)
+                def part(name):
+                    return str(ident.get(name) or "").strip()
+                item["fullname"] = " ".join(
+                    p for p in (part("title"), part("firstName"),
+                                part("middleName"), part("lastName")) if p)
+                item["email"] = part("email")
+                item["phone"] = part("phone")
+                item["street"] = ", ".join(
+                    p for p in (part("address1"), part("address2"),
+                                part("address3")) if p)
+                item["city"] = part("city")
+                item["zip"] = part("postalCode")
+                item["country"] = part("country")
+            extra = list(item.get("custom") or [])
             fields = row.get("fields")
             for field in fields if isinstance(fields, list) else []:
                 if isinstance(field, dict) and field.get("name"):
@@ -15898,7 +15938,12 @@ class PasswordVault:
                  and same.get("password") != fresh.get("password"))
         fill = [k for k in ("note", "totp")
                 if fresh.get(k) and not same.get(k)]
-        if not newer and not fill:
+        # its custom fields (a security answer, another address) were
+        # thrown away when the login was already here (371)
+        names = {r.get("name") for r in same.get("custom") or []}
+        extra = [dict(r) for r in fresh.get("custom") or []
+                 if r.get("name") and r.get("name") not in names]
+        if not newer and not fill and not extra:
             return True
         # as it was, for when the store will not take the update
         kept_as.setdefault(id(same), dict(
@@ -15911,6 +15956,8 @@ class PasswordVault:
         else:
             for key in fill:
                 same[key] = fresh[key]
+        if extra:
+            same["custom"] = list(same.get("custom") or []) + extra
         if not any(one is same for one in changed):
             changed.append(same)
         return True

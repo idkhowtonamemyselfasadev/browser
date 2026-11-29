@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-29 — two months on the browser, round 37 (part ninety-one: the password vault, part two)
+
+- **Bitwarden identities import with their name, email, phone and address.** They came
+  across as a title and a note, and two identities with the same title became one.
+- **A Bitwarden login keeps its other web addresses** (as fields), and one already in
+  the vault takes the file's custom fields, such as a security answer, instead of
+  dropping them.
+- **A Bitwarden card without an expiry month gets no expiry**, not a made-up "00/27".
+- **An encrypted vault backup carries the never-save list**, so a restore does not start
+  offering to save passwords on sites you had said "never" to.
+
 ## 2026-11-29 — two months on the browser, round 36 (part ninety: the password vault, third look)
 
 - **Merging duplicate logins keeps the live two-factor secret.** The oldest login's

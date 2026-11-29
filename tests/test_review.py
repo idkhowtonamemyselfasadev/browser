@@ -23767,6 +23767,33 @@ _res370 = _lv370.import_csv("name,url,username,password\nl,https://l370.example/
 check("370 a CSV into a 1Password store leaves an unchanged password alone",
       tuple(_res370)[:2] == (0, 0), str(_res370))
 
+# 371: Bitwarden identities and cards, a merged login's custom fields,
+# the never-save list in an encrypted backup
+_bv371 = B.PasswordVault(_Path(_tempfile.mkdtemp(dir=str(B.CONFIG_FILE.parent))))
+_bv371.set_entry("cf371.example", "https", "me", "pw")
+_bv371.import_bitwarden(json.dumps({"items": [
+    {"type": 4, "name": "Home", "identity": {"firstName": "Ada", "lastName": "R",
+                                             "email": "a@x.example", "city": "C"}},
+    {"type": 4, "name": "Home", "identity": {"firstName": "Bo", "lastName": "S"}},
+    {"type": 3, "name": "card", "card": {"number": "4111", "expYear": "2027"}},
+    {"type": 1, "name": "cf", "login": {"username": "me", "password": "pw",
+        "uris": [{"uri": "https://cf371.example/"}]},
+     "fields": [{"name": "answer", "value": "blue", "type": 1}]}]}))
+_ids371 = sorted(i.get("fullname", "") for i in _bv371.items() if i.get("type") == "identity")
+_card371 = [i.get("expiry") for i in _bv371.items() if i.get("type") == "card"]
+_cf371 = [r["name"] for r in (_bv371.get("cf371.example", "me") or {}).get("custom") or []]
+check("371 Bitwarden identities keep their fields and two of one name stay two",
+      _ids371 == ["Ada R", "Bo S"], str(_ids371))
+check("371 a Bitwarden card with no month gets no made-up expiry", _card371 == [""], str(_card371))
+check("371 a login already there takes the file's custom fields", _cf371 == ["answer"], str(_cf371))
+_bv371.data["never"] = ["never371.example"]
+_p371 = str(_Path(_tempfile.mkdtemp(dir=str(B.CONFIG_FILE.parent))) / "v.sealed")
+_bv371.export_encrypted(_p371, "pass371")
+_bv2371 = B.PasswordVault(_Path(_tempfile.mkdtemp(dir=str(B.CONFIG_FILE.parent))))
+_bv2371.import_encrypted(_p371, "pass371")
+check("371 an encrypted backup brings the never-save list back",
+      "never371.example" in (_bv2371.data.get("never") or []), str(_bv2371.data.get("never")))
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 
