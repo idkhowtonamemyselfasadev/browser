@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-29 — two months on the browser, round 35 (part eighty-nine: bookmarks, third look)
+
+- **A locked folder takes nothing new.** "New folder" on a locked folder, or bookmarking
+  a page into one from the menu, went straight past the lock.
+- **"Switch bookmarks to https" no longer overwrites what you did meanwhile.** Its
+  answers come seconds later; an address you changed, a lock you set or a bookmark you
+  deleted in that time was overwritten, and it could make an https twin.
+- **Merging from the mirror folder saves once.** Every added link was a full save,
+  both mirror files on the share and every bar rebuilt, which froze the window.
+- **Markdown export keeps links with brackets whole**, like Wikipedia's "Foo_(bar)".
+
 ## 2026-11-28 — two months on the browser, round 34 (part eighty-eight: the history page, third look)
 
 - **Deleting a site from the history page takes what you typed there too.** "Forget this

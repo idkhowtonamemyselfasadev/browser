@@ -23685,6 +23685,40 @@ check("368 a site deleted from the history page loses its typed form data",
 check("368 rows deleted while the history was sealed lose their extras at unlock",
       _seen368 == [{"https://sealed368.example/x"}], str(_seen368))
 
+# 369: bookmarks -- markdown export escapes, a locked folder takes no new
+# folder, a mirror merge saves once
+import tempfile as _tf369, os as _os369, json as _js369
+_bm369 = [dict(e) for e in br.bookmarks]
+_sb369 = br.write_bookmarks
+_saves369 = []
+br.write_bookmarks = lambda *a, **k: _saves369.append(1)
+br.flash = lambda *a, **k: None
+_d369 = _tf369.mkdtemp()
+try:
+    _f369 = br.add_bookmark_folder("lock369")
+    br._bookmark_by_id(_f369)["locked"] = True
+    _sub369 = br.add_bookmark_folder("inside369", _f369)
+    br.bookmark_link("https://en.wikipedia.org/wiki/Foo_(bar)", "A [b] c", 0)
+    _md369 = _os369.path.join(_d369, "b.md")
+    br.export_bookmarks(_md369, fmt="md")
+    _mdtext369 = open(_md369, encoding="utf-8").read()
+    open(_os369.path.join(_d369, "bookmarks-other369.json"), "w").write(_js369.dumps(
+        [{"type": "link", "url": "https://m369.example/%d" % i, "title": "m"}
+         for i in range(5)]))
+    _saves369.clear()
+    _added369 = br.merge_bookmark_mirror(_d369)
+    _nsaves369 = len(_saves369)
+finally:
+    br.bookmarks[:] = _bm369
+    br.write_bookmarks = _sb369
+    br.__dict__.pop("flash", None)
+check("369 a locked bookmark folder takes no new folder", _sub369 == 0, str(_sub369))
+check("369 markdown export keeps links with brackets whole",
+      "- [A \\[b\\] c](https://en.wikipedia.org/wiki/Foo_%28bar%29)" in _mdtext369,
+      _mdtext369[-200:])
+check("369 merging the mirror saves once, not once per link",
+      _added369 == 5 and _nsaves369 == 1, str((_added369, _nsaves369)))
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 

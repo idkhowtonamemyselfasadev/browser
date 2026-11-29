@@ -76625,8 +76625,14 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         if fmt == "json":
             body = json.dumps(rows, indent=1)
         elif fmt in ("md", "markdown"):
+            # escaped: Wikipedia's "Foo_(bar)" ended the link at its
+            # first ")", a "]" in a title broke the text (369)
             body = "".join("- [%s](%s)\n"
-                           % (e.get("title") or e["url"], e["url"])
+                           % (re.sub(r"([\\\[\]])", r"\\\1",
+                                     " ".join(str(e.get("title")
+                                                  or e["url"]).split())),
+                              str(e["url"]).replace("(", "%28")
+                              .replace(")", "%29").replace(" ", "%20"))
                            for e in links)
         else:
             body = self._bookmarks_html(folder)
@@ -76899,17 +76905,26 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         here = {_bookmark_key(QUrl(e.get("url", "")))
                 for e in self.bookmarks if e.get("type") == "link"}
         added = 0
-        for item in raw:
-            if not isinstance(item, dict) or item.get("type") != "link":
-                continue
-            url = str(item.get("url") or "")
-            if QUrl(url).scheme() not in ("http", "https"):
-                continue
-            if _bookmark_key(QUrl(url)) in here:
-                continue
-            if self.bookmark_link(url, item.get("title", ""), 0) is not None:
-                here.add(_bookmark_key(QUrl(url)))
-                added += 1
+        # held like an import: every link was a full save, both mirror
+        # files on the share and every bar rebuilt (369)
+        self._bm_hold = True
+        try:
+            for item in raw:
+                if not isinstance(item, dict) or item.get("type") != "link":
+                    continue
+                url = str(item.get("url") or "")
+                if QUrl(url).scheme() not in ("http", "https"):
+                    continue
+                if _bookmark_key(QUrl(url)) in here:
+                    continue
+                if self.bookmark_link(url, item.get("title", ""), 0) \
+                        is not None:
+                    here.add(_bookmark_key(QUrl(url)))
+                    added += 1
+        finally:
+            self._bm_hold = False
+        if added:
+            self.save_bookmarks()
         return added
 
     # ---- the two jobs that go online, and only when asked ----
@@ -77011,15 +77026,34 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             return result
         waiting = {"n": len(rows)}
 
-        def done(entry, reply, secure):
+        def still_ours(entry, old, secure):
+            """The bookmark as it is now: still there, still on the old
+            address, not locked since, and no https twin beside it."""
+            live = self._bookmark_by_id(entry.get("id"))
+            if live is None or str(live.get("url") or "") != old \
+                    or self._under_lock(live):
+                return None
+            if any(e is not live and e.get("type") == "link"
+                   and e.get("parent") == live.get("parent")
+                   and str(e.get("url") or "") == secure
+                   for e in self.bookmarks):
+                return None
+            return live
+
+        def done(entry, reply, secure, old=""):
             code = reply.attribute(
                 QNetworkRequest.Attribute.HttpStatusCodeAttribute)
             # NoError by name: `not reply.error()` is always False on
             # PyQt6 (an enum member is truthy whatever its value), so
             # this job used to upgrade nothing however well the secure
             # address answered
-            if reply.error() == QNetworkReply.NetworkError.NoError and code and int(code) < 400:
-                entry["url"] = secure
+            # the answer comes seconds later: an address he changed, a
+            # lock he set or a delete meanwhile was overwritten (369)
+            live = still_ours(entry, old, secure)
+            if (live is not None
+                    and reply.error() == QNetworkReply.NetworkError.NoError
+                    and code and int(code) < 400):
+                live["url"] = secure
                 result["upgraded"] += 1
             reply.deleteLater()
             waiting["n"] -= 1
@@ -77033,7 +77067,8 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             secure = "https://" + entry["url"][len("http://"):]
             reply = self._nam.head(QNetworkRequest(QUrl(secure)))
             reply.finished.connect(
-                lambda e=entry, r=reply, u=secure: done(e, r, u))
+                lambda e=entry, r=reply, u=secure, o=entry["url"]:
+                done(e, r, u, o))
         return result
 
     def save_bookmarks(self):
@@ -77217,6 +77252,9 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         parent = _sane_number(parent)
         if parent not in self._bookmark_folder_ids():
             parent = 0
+        if parent and self._under_lock(self._bookmark_by_id(parent)):
+            self.flash(self._ui_str("bmLocked"))
+            return
         entry = self._bookmark_for(url)
         if entry is not None:
             if entry["parent"] != parent:
@@ -77423,6 +77461,11 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         parent = _sane_number(parent)
         if parent not in self._bookmark_folder_ids():
             parent = 0
+        # a locked folder takes nothing new, a folder no more than a
+        # link: "New folder" on it went straight in (369)
+        if parent and self._under_lock(self._bookmark_by_id(parent)):
+            self.flash(self._ui_str("bmLocked"))
+            return 0
         bid = self._new_bookmark_id()
         self.bookmarks.append({
             "id": bid, "type": "folder",
