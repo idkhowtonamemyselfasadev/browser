@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-29 — two months on the browser, round 38 (part ninety-two: reader mode and read aloud, third look)
+
+- **Panic stops the voice reading a page out.** It muted and blanked every tab but the
+  speech is a program of its own, so it kept reading the page aloud, private ones too.
+- **Closing the window or quitting stops it as well**, instead of leaving it talking with
+  nothing left that could stop it.
+- **A saved reading place is not erased by a page that has not settled yet** (a quick
+  reload or redirect before the browser scrolled back to it), **and one cleared with the
+  history is not written back** when you leave the page.
+
 ## 2026-11-29 — two months on the browser, round 37 (part ninety-one: the password vault, part two)
 
 - **Bitwarden identities import with their name, email, phone and address.** They came

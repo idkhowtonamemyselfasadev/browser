@@ -33268,6 +33268,9 @@ class Browser(QMainWindow):
         every tab popped out of one, not only the window the key was
         pressed in."""
         was_paused = getattr(self, "_paused_media", None)
+        # the voice reading a page out is a process of its own: muting
+        # and blanking the tabs left it talking (372)
+        self.stop_aloud()
         self.close_pane()
         self.mute_all_tabs(on=True)
         self.pause_all_media() if not was_paused else None
@@ -41925,11 +41928,27 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             return False
         if not url or is_internal_page(QUrl(url)):
             return False
+        loaded = getattr(view, "_read_loaded", False)
+        if getattr(view, "_read_forgot", None) == (url, loaded):
+            # cleared from the history while it was open: asked here
+            # anyway, the place he had just cleared was written back (372)
+            return False
+        if not loaded or time.monotonic() - float(loaded) < 1.5:
+            # not settled yet (a redirect, a quick click, a reload before
+            # the saved place was scrolled to): it read 0 and erased the
+            # place he had. What the last look saw, if anything (372)
+            seen = getattr(view, "_read_at", None)
+            if isinstance(seen, tuple) and seen[0] == url:
+                self._file_reading_place(url, int(seen[1] or 0))
+            return False
 
         def done(raw):
             try:
                 at = int(raw or 0)
             except (TypeError, ValueError):
+                return
+            if getattr(view, "_read_forgot", None) == (
+                    url, getattr(view, "_read_loaded", False)):
                 return
             self._file_reading_place(url, at)
 
@@ -79545,6 +79564,10 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         # a screen-share picker still up is declined here, while its tab
         # is whole: everything below this line is teardown
         self._drop_share()
+        # the page being read aloud goes quiet with its window: the
+        # speech went on, with nothing left that could stop it (372)
+        if getattr(self, "_say", None) is not None:
+            self.stop_aloud()
         # a recording in this window is written (or its sound process
         # ended) while its tabs are whole: closing the window removed
         # them without that, and the recorder ran on, an orphan after quit
@@ -85785,6 +85808,12 @@ def main():
             # sound recorder running past os._exit
             try:
                 one._end_audio_recorder()
+            except Exception:
+                pass
+            # and the voice reading a page out (372)
+            try:
+                if getattr(one, "_say", None) is not None:
+                    one.stop_aloud()
             except Exception:
                 pass
         _end_process(win)

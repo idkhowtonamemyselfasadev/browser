@@ -1932,7 +1932,10 @@ _env_flags = _mf(" ".join([
     " ".join(B._privacy_flags({"blockHosts": ["blocked-review.test"],
                                "doh": True,
                                "dohUrl": "https://dns.example/dns-query"})),
-    "--enable-features=PlatformHEVCDecoderSupport"]))
+    "--enable-features=PlatformHEVCDecoderSupport",
+    # no GPU in the child: on a box with one it span in an EGL error
+    # loop until the memory cap killed the whole suite
+    "--disable-gpu"]))
 _res = _sp.run([B.sys.executable, str(_child_py),
                 "http://mapped-review.test:%d/twhome" % _port],
                env=dict(_os.environ, QTWEBENGINE_CHROMIUM_FLAGS=_env_flags),
@@ -8855,6 +8858,8 @@ _rv173 = br.new_tab(); H.spin(300)
 H.load(_rv173, srv.url("/twhome"))
 H.wait_for(lambda: "twhome" in _rv173.url().toString(), 8000)
 _rv173._read_url = "https://read173.example/article"
+# settled: a page left in its first moment has no place to keep (372)
+_rv173._read_loaded = B.time.monotonic() - 10
 _real_rpt173 = br.read_page_tool
 br.read_page_tool = lambda name, view=None, then=None, **k: then(5000)
 try:
@@ -23793,6 +23798,48 @@ _bv2371 = B.PasswordVault(_Path(_tempfile.mkdtemp(dir=str(B.CONFIG_FILE.parent))
 _bv2371.import_encrypted(_p371, "pass371")
 check("371 an encrypted backup brings the never-save list back",
       "never371.example" in (_bv2371.data.get("never") or []), str(_bv2371.data.get("never")))
+
+# 372: panic and closing stop the read-aloud voice; a reading place is
+# neither erased by an unsettled page nor written back after a clear
+_st372 = []
+br.stop_aloud = lambda *a, **k: _st372.append(1) or True
+try:
+    br.panic(_others=False)
+finally:
+    br.__dict__.pop("stop_aloud", None)
+check("372 panic silences the voice reading a page out", len(_st372) >= 1, str(_st372))
+_rr372 = br.config.get("readResume")
+_rp372 = dict(br.reading_places())
+_save372 = br.save_config
+br.save_config = lambda *a, **k: None
+_v372 = _tab288("/app361a?read372")
+_u372 = _v372.url().toString()
+try:
+    br.config["readResume"] = True
+    br.reading_places()[_u372[:500]] = 5000
+    _v372._read_url = _u372
+    _v372._read_loaded = B.time.monotonic()
+    _v372._read_at = None
+    br.note_reading_place(_v372)
+    H.spin(300)
+    _kept372 = br.reading_places().get(_u372[:500])
+    _v372._read_loaded = B.time.monotonic() - 10
+    _v372._read_forgot = (_u372, _v372._read_loaded)
+    br.reading_places().pop(_u372[:500], None)
+    br.note_reading_place(_v372)
+    H.spin(500)
+    _back372 = br.reading_places().get(_u372[:500])
+finally:
+    br.save_config = _save372
+    br.reading_places().clear()
+    br.reading_places().update(_rp372)
+    if _rr372 is None:
+        br.config.pop("readResume", None)
+    else:
+        br.config["readResume"] = _rr372
+    _close_if_open(_v372)
+check("372 a page not settled yet keeps its saved reading place", _kept372 == 5000, str(_kept372))
+check("372 a reading place cleared from the history is not written back", _back372 is None, str(_back372))
 
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
