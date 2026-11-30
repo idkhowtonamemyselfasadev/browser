@@ -68994,6 +68994,12 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                 " text-align: left; }" % (wide, wide))
         else:
             self.tabs.tabBar().setStyleSheet("")
+        # the rows sheet was wiped just now: remembered as still there,
+        # moving the strip lost the rows until something else changed
+        # them (374)
+        self._rows_sheet = None
+        if where in ("top", "bottom"):
+            self._fit_tab_rows()
         self.apply_tab_sidebar()
         self._update_close_buttons()
         self.place_bar_extras()
@@ -69019,12 +69025,17 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         bar is told not to scroll and given room for `rows` rows, and
         the tabs are squeezed to fit across. Two rows of forty tabs is
         readable; it is not a promise of infinite rows."""
-        if rows is None:
-            rows = int(self.config.get("tabRows") or 1)
         try:
+            # the config read inside the try: "two" in a hand-edited
+            # config raised while the first window was built, and the
+            # start-up rescue set every setting aside (374)
+            if rows is None:
+                rows = self.config.get("tabRows") or 1
             rows = max(1, min(4, int(rows)))
-        except (TypeError, ValueError):
-            return False
+        except (TypeError, ValueError, OverflowError):
+            if rows is not None and rows != self.config.get("tabRows"):
+                return False
+            rows = 1
         self.config["tabRows"] = rows
         self.save_config(quiet=True)
         bar = self.tabs.tabBar()
@@ -69055,6 +69066,9 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             return
         if rows <= 1 or tabs is None:
             return
+        if str((getattr(self, "config", None) or {}).get("tabStrip")
+               or "top") in ("left", "right"):
+            return    # the rail's own width sheet stays (374)
         bar = tabs.tabBar()
         count = max(1, tabs.count())
         width = (self.width() - 40) // count
@@ -69187,6 +69201,13 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                                                       "main"))
             and not self.restore_excluded(self._tab_url(view) or "")
             for _i, view in self._real_tabs())
+        if name == was and not keep:
+            # the set he is in: saved, and that is all. Opened as well,
+            # the copy read before the save came up and the tabs opened
+            # since were closed (374)
+            if has_open:
+                self.save_workspace(was)
+            return []
         if was and not keep:
             # with nothing to save (the start page, private tabs; the
             # name is kept in the config over a restart that did not

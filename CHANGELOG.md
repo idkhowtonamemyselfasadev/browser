@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-30 — two months on the browser, round 40 (part ninety-four: split view, the tab strip and workspaces, third look)
+
+- **Opening the workspace you are in keeps the tabs you opened since.** It reopened the
+  copy read before saving and closed everything newer, and the next switch saved the old
+  tabs over the new ones.
+- **Moving the tab strip keeps the tabs in rows.** The multi-row layout was lost until
+  something else changed it.
+- **A tab-rows setting that is not a number no longer resets every setting at start.**
+
 ## 2026-11-30 — two months on the browser, round 39 (part ninety-three: plugins and userscripts, third look)
 
 - **Userscripts stay off the browser's own pages.** A script with no site rules, or with

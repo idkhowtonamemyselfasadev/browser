@@ -23865,6 +23865,53 @@ check("373 a header of blank lines is read quickly", _dt373 < 2.0, "%.2f s" % _d
 check("373 every storage grant is named",
       any("storage" in r for r in B.Browser.userscript_powers(["GM.getValue"])))
 
+# 374: a bad tabRows does not break the window; moving the strip keeps
+# the rows; opening the set he is in keeps the tabs opened since
+_tr374 = br.config.get("tabRows")
+_ts374 = br.config.get("tabStrip")
+_save374 = br.save_config
+br.save_config = lambda *a, **k: None
+try:
+    br.config["tabRows"] = "two"
+    try:
+        _rows374 = br.tab_rows()
+    except Exception as _e374:
+        _rows374 = repr(_e374)
+    br.config["tabRows"] = 2
+    br.tab_rows(2)
+    br.tab_strip_place("top")
+    br.tab_strip_place("bottom")
+    _sheet374 = br.tabs.tabBar().styleSheet()
+finally:
+    br.config["tabRows"] = _tr374 if _tr374 is not None else 1
+    br.tab_rows(int(_tr374 or 1) if str(_tr374 or 1).isdigit() else 1)
+    br.tab_strip_place(_ts374 or "top")
+    br.save_config = _save374
+    if _tr374 is None:
+        br.config.pop("tabRows", None)
+check("374 a tab-rows setting that is not a number does not break the window",
+      _rows374 == 1, str(_rows374))
+check("374 moving the strip keeps the tabs in rows", "min-width" in _sheet374, _sheet374)
+_ws374 = br.config.get("workspaces")
+_wn374 = br.config.get("workspaceNow")
+_sw374 = []
+br.save_workspace = lambda n, *a, **k: _sw374.append(n)
+try:
+    br.config["workspaces"] = {"w374": [{"u": "https://old374.example/"}]}
+    br.config["workspaceNow"] = "w374"
+    _n374 = len(list(br._real_tabs()))
+    _r374 = br.open_workspace("w374")
+    _after374 = len(list(br._real_tabs()))
+finally:
+    br.__dict__.pop("save_workspace", None)
+    for _k374, _v374 in (("workspaces", _ws374), ("workspaceNow", _wn374)):
+        if _v374 is None:
+            br.config.pop(_k374, None)
+        else:
+            br.config[_k374] = _v374
+check("374 opening the set he is in keeps the tabs he has open",
+      _r374 == [] and _after374 == _n374, str((_r374, _n374, _after374, _sw374)))
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 
