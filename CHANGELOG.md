@@ -1,5 +1,10 @@
 # Changelog
 
+## Two months, round 41: video and sound third look (131st pass, fix 375)
+
+- The sleep timer and "Pause everything" now reach popped-out tabs and every other window, with one pause flag shared by all windows.
+- The A-B loop key says what it did in words ("Loop starts at 1:15", "Looping 0:05 - 1:01:40", "Loop off") instead of raw a:75 / None.
+
 ## 2026-11-30 — two months on the browser, round 40 (part ninety-four: split view, the tab strip and workspaces, third look)
 
 - **Opening the workspace you are in keeps the tabs you opened since.** It reopened the

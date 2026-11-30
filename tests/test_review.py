@@ -23912,6 +23912,56 @@ finally:
 check("374 opening the set he is in keeps the tabs he has open",
       _r374 == [] and _after374 == _n374, str((_r374, _n374, _after374, _sw374)))
 
+# 375: the sleep timer and the pause key reach popped-out tabs and the
+# other windows; one flag for all; the loop key says what it did in words
+import types as _ty375
+_seen375 = []
+_pv375 = object()
+_ov375 = object()
+_other375 = _ty375.SimpleNamespace(
+    _real_tabs=lambda: [(0, _ov375)], _popouts=[], _paused_media=None,
+    media_tool=lambda name, view=None, *a, **k: _seen375.append((name, view)))
+_real_mt375 = br.media_tool
+_pops375 = getattr(br, "_popouts", None)
+_pm375 = getattr(br, "_paused_media", None)
+br.media_tool = lambda name, view=None, *a, **k: _seen375.append((name, view))
+br.windows = lambda: [br, _other375]
+br._popouts = list(_pops375 or []) + [_ty375.SimpleNamespace(view=_pv375)]
+br._paused_media = None
+try:
+    br._sleep_timer_up()
+    _sleep375 = [v for n, v in _seen375 if n == "pauseall"]
+    _flag375 = (br._paused_media, _other375._paused_media)
+    del _seen375[:]
+    _other375._paused_media = True
+    br._paused_media = True
+    br.pause_all_media()
+    _res375 = [v for n, v in _seen375 if n == "resumeall"]
+    _flag2375 = (br._paused_media, _other375._paused_media)
+finally:
+    br.media_tool = _real_mt375
+    br.__dict__.pop("windows", None)
+    br._popouts = _pops375 if _pops375 is not None else []
+    br._paused_media = _pm375
+check("375 the sleep timer pauses popped-out tabs and the other window",
+      _pv375 in _sleep375 and _ov375 in _sleep375 and _flag375 == (True, True),
+      str((len(_sleep375), _flag375)))
+check("375 the pause key resumes everywhere and clears the flag in every window",
+      _pv375 in _res375 and _ov375 in _res375 and _flag2375 == (None, None),
+      str((len(_res375), _flag2375)))
+_fl375 = []
+_real_fl375 = br.flash
+br.flash = lambda t, *a, **k: _fl375.append(t)
+try:
+    for _g375 in (None, "none", "a:75", "ab:5-3700", "off"):
+        br._loop_said(_g375)
+finally:
+    br.flash = _real_fl375
+check("375 the loop key says what it did in words",
+      len(_fl375) == 5 and "None" not in _fl375[0] and "1:15" in _fl375[2]
+      and "0:05" in _fl375[3] and "1:01:40" in _fl375[3]
+      and "a:" not in "".join(_fl375), str(_fl375))
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 
