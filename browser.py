@@ -67245,7 +67245,11 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             # the same rules the guard uses, so the audit answers for
             # what really runs rather than for a second opinion about
             # it -- @exclude and /regex/ rules included
-            runs = bool(url) and (
+            own = QUrl.fromLocalFile(str(APP_DIR)).toString() \
+                .rstrip("/") + "/"
+            web = bool(re.match(r"(?:https?|ftp|file):", url)) \
+                and not url.startswith(own)
+            runs = bool(url) and web and (
                 (not include or self._plugin_rule_matches(include, url))
                 and not self._plugin_rule_matches(exclude, url))
             rows.append({
@@ -67276,7 +67280,9 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         rows = ["read and change this page"]
         if "GM_xmlhttpRequest" in has or "GM.xmlHttpRequest" in has:
             rows.append("asked to fetch other sites — not granted")
-        if has & {"GM_setValue", "GM_getValue", "GM.setValue"}:
+        if has & {"GM_setValue", "GM_getValue", "GM_deleteValue",
+                  "GM_listValues", "GM.setValue", "GM.getValue",
+                  "GM.deleteValue", "GM.listValues"}:
             rows.append("asked for storage of its own — not granted"
                         " (localStorage of the page instead)")
         if "unsafeWindow" in has:
@@ -67294,12 +67300,18 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             return menu
         for row in rows:
             mark = "\u2713 " if row["runs"] else "    "
-            sub = menu.addMenu(mark + row["title"])
+            # "&" is a shortcut marker in a menu: "Tom & Jerry" lost it
+            sub = menu.addMenu(mark + row["title"].replace("&", "&&"))
             sub.addAction(ui("usRanHere") if row["runs"]
                           else ui("usNotHere")).setEnabled(False)
             sub.addAction(ui("usWhen") % row["when"]).setEnabled(False)
-            for one in row["match"][:6]:
-                sub.addAction(one).setEnabled(False)
+            # every rule, and where it never runs (only six were shown,
+            # and no @exclude at all) (373)
+            for one in row["match"][:30]:
+                sub.addAction(one.replace("&", "&&")).setEnabled(False)
+            for one in row.get("exclude", [])[:30]:
+                sub.addAction("\u2260 " + one.replace("&", "&&")
+                              ).setEnabled(False)
             sub.addSeparator()
             for one in row["may"]:
                 sub.addAction(one).setEnabled(False)
@@ -74609,7 +74621,10 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         if str(pattern).strip() == "<all_urls>":
             # the commonest @match there is; as a glob it was the
             # literal text "<all_urls>" and the script ran nowhere
-            return r"^(?:https?|file|ftp):\/\/.*$"
+            # the web: with file in it, a script that said "everywhere"
+            # also ran on the browser's own pages, the vault among them
+            # (373)
+            return r"^(?:https?|ftp):\/\/.*$"
         m = re.match(r"^(\*|https?|file|ftp)://([^/]*)(/.*)?$", pattern)
         if not m:  # not a scheme://host/path pattern: fall back to a glob
             return "^%s$" % self._plugin_glob_to_regex(pattern)
@@ -74617,6 +74632,14 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         # the address the guard tests has its host in lower case, so
         # "https://Example.com/*" as written matched nothing, ever
         host = host.lower()
+        # an address holds the punycode form: "münchen.de" as written
+        # matched nothing (373)
+        if any(ord(c) > 127 for c in host):
+            star = "*." if host.startswith("*.") else ""
+            try:
+                host = star + host[len(star):].encode("idna").decode()
+            except UnicodeError:
+                pass
         scheme_re = r"https?" if scheme == "*" else re.escape(scheme)
         if host == "*":
             host_re = r"[^/]+"
@@ -74627,7 +74650,9 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         path_re = self._plugin_glob_to_regex(path)
         # any port, as Chrome and Tampermonkey match: http://localhost/*
         # never ran on localhost:3000, nor *.example.com on :8443
-        if host != "*" and ":" not in host:
+        # a port is ":digits" at the end: "[::1]" has colons and no port,
+        # and never got the any-port part (373)
+        if host != "*" and not re.search(r":(?:\d+|\*)$", host):
             host_re += r"(?::\d+)?"
         return r"^%s:\/\/%s%s$" % (scheme_re, host_re, path_re)
 
@@ -74666,16 +74691,22 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         address matches."""
         head = self._plugin_header(source)
 
+        lines = head[:200000].splitlines()
+
         def rules(names):
             out = []
-            for value in re.findall(r"^\s*//\s*@(?:%s)\s+(\S+)" % names,
-                                    head, re.MULTILINE):
+            want = re.compile(r"[ \t]*//[ \t]*@(?:%s)[ \t]+(\S+)" % names)
+            for line in lines:
+                hit = want.match(line)
+                if not hit:
+                    continue
+                value = hit.group(1)
                 lit = re.match(r"^/(.+)/([a-z]*)$", value)
                 if lit:
                     flags = "".join(f for f in lit.group(2) if f in "imsu")
-                    out.append((lit.group(1), flags))
+                    out.append((lit.group(1), flags, 1))
                 else:
-                    out.append((self._plugin_pattern_to_regex(value), ""))
+                    out.append((self._plugin_pattern_to_regex(value), "", 0))
             return out
 
         return rules("match|include"), rules("exclude")
@@ -74685,9 +74716,14 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         """The audit's half of the guard, in Python: does any rule match?
         A rule Python cannot read counts as no match, as a broken one
         does in the page."""
-        for pattern, flags in rules:
+        for rule in rules:
+            pattern, flags = rule[0], rule[1]
+            # a match pattern is about the page, not its #fragment (a
+            # single-page app's "/app#/inbox" never matched "/app") (373)
+            here = url if (len(rule) > 2 and rule[2]) else \
+                str(url).split("#", 1)[0]
             try:
-                if re.search(pattern, url,
+                if re.search(pattern, here,
                              re.I if "i" in flags else 0):
                     return True
             except re.error:
@@ -74701,16 +74737,23 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         the cost list with 0 ms). No rule = everywhere."""
         body = source if body is None else body
         include, exclude = self._plugin_rules(source)
-        if not include and not exclude:
-            return body
-        return ("if ((function(u){var inc=%s,exc=%s;"
+        # never on the browser's own pages (the vault, the history,
+        # settings) nor on anything but the web: with no rule a script
+        # ran there and could read what they show (373)
+        own = QUrl.fromLocalFile(str(APP_DIR)).toString().rstrip("/") + "/"
+        return ("if ((function(u){var inc=%s,exc=%s,own=%s;"
+                "if(!/^(https?|ftp|file):$/.test(location.protocol))"
+                "return false;"
+                "if(u.indexOf(own)===0)return false;"
+                "var h=u.split('#')[0];"
                 "function any(l){for(var i=0;i<l.length;i++){"
-                "try{if(new RegExp(l[i][0],l[i][1]).test(u))return true}"
+                "try{if(new RegExp(l[i][0],l[i][1]).test(l[i][2]?u:h))"
+                "return true}"
                 "catch(e){}}return false}"
                 "return (!inc.length||any(inc))&&!any(exc)})(location.href))"
                 " {\n%s\n}" % (json.dumps([list(r) for r in include]),
                                 json.dumps([list(r) for r in exclude]),
-                                body))
+                                json.dumps(own), body))
 
     def _load_plugins(self):
         """Every *.user.js in the plugins folder becomes an injectable

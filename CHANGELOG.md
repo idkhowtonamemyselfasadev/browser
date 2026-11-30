@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-30 — two months on the browser, round 39 (part ninety-three: plugins and userscripts, third look)
+
+- **Userscripts stay off the browser's own pages.** A script with no site rules, or with
+  `<all_urls>`, also ran on the password manager, the history and the settings pages and
+  could read what they show. Now scripts run only on web pages (and files you open).
+- **A script file built to stall the reader no longer freezes the browser.** A header of
+  blank lines took 40 seconds to read at every start; it is now read line by line.
+- **@match ignores the #part of an address**, so scripts run on single-page apps opened at
+  `/app#/inbox`; **non-ASCII and IPv6 hosts in a rule match too.**
+- **The userscripts menu shows every rule and the exclusions**, keeps "&" in titles, and
+  names every storage grant a script asks for.
+
 ## 2026-11-29 — two months on the browser, round 38 (part ninety-two: reader mode and read aloud, third look)
 
 - **Panic stops the voice reading a page out.** It muted and blanked every tab but the

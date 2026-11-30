@@ -23841,6 +23841,30 @@ finally:
 check("372 a page not settled yet keeps its saved reading place", _kept372 == 5000, str(_kept372))
 check("372 a reading place cleared from the history is not written back", _back372 is None, str(_back372))
 
+# 373: userscripts stay off the browser's own pages, match pages with a
+# #fragment, IDN and IPv6 hosts, and a header of blank lines is quick
+_all373 = br._plugin_pattern_to_regex("<all_urls>")
+_wrap373 = br._plugin_wrap("// no header\nx=1")
+_own373 = B.QUrl.fromLocalFile(str(B.APP_DIR)).toString().rstrip("/") + "/"
+check("373 a script with no rules is kept off the browser's own pages",
+      not _re56.match(_all373, _own373 + "passwords.html")
+      and _own373 in _wrap373 and "location.protocol" in _wrap373, _all373)
+_inc373, _ = br._plugin_rules("// ==UserScript==\n// @match https://app.example.com/app\n"
+                              "// @match https://münchen.de/*\n// @match http://[::1]/*\n"
+                              "// ==/UserScript==\n")
+check("373 match rules ignore the #fragment and take IDN and IPv6 hosts",
+      br._plugin_rule_matches(_inc373[:1], "https://app.example.com/app#/inbox")
+      and br._plugin_rule_matches(_inc373[1:2], "https://xn--mnchen-3ya.de/x")
+      and br._plugin_rule_matches(_inc373[2:], "http://[::1]:8080/x"),
+      str(_inc373))
+import time as _t373
+_s373 = _t373.monotonic()
+br._plugin_rules("// ==UserScript==" + "\n" * 200000 + "// ==/UserScript==")
+_dt373 = _t373.monotonic() - _s373
+check("373 a header of blank lines is read quickly", _dt373 < 2.0, "%.2f s" % _dt373)
+check("373 every storage grant is named",
+      any("storage" in r for r in B.Browser.userscript_powers(["GM.getValue"])))
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 
