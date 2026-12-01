@@ -24010,6 +24010,62 @@ check("376 a crisp capture survives its tab closing; an inner capture "
       "title0" in _srch376 and "finally" in _srch376
       and "was_top)" in _srci376, "")
 
+# 377: themes third look -- the schedule runs, on edges only; a theme
+# change restyles every window; an accent tweak of his own theme stays
+# one theme; the own-page theme only paints the browser's own folder
+_k377 = [t["key"] for t in B.THEMES][:2]
+_th377 = br.config.get("theme")
+_ap377 = []
+_save377 = br.save_config
+br.save_config = lambda *a, **k: None
+br.apply_theme = lambda n, *a, **k: _ap377.append(n)
+br.theme_schedule = lambda: _k377[0]
+br.__dict__.pop("_theme_sched_last", None)
+try:
+    br.config["theme"] = _k377[1]
+    _first377 = br.apply_theme_schedule(edge_only=True)
+    br.config["theme"] = _k377[1]          # he picks another by hand
+    _second377 = br.apply_theme_schedule(edge_only=True)
+finally:
+    for _n377 in ("apply_theme", "theme_schedule", "save_config"):
+        br.__dict__.pop(_n377, None)
+    br.config["theme"] = _th377
+_timer377 = getattr(br, "_theme_sched_timer", None)
+check("377 the theme plan is polled and switches on its edges only",
+      _first377 is True and _second377 is False and _ap377 == [_k377[0]]
+      and _timer377 is not None and _timer377.isActive(),
+      str((_first377, _second377, _ap377)))
+_rs377 = []
+_fake377 = type("W377", (), {"_restyle_widgets":
+                             lambda self: _rs377.append("other")})()
+_rw377 = br._restyle_widgets
+br._restyle_widgets = lambda: _rs377.append("here")
+br.windows = lambda: [br, _fake377]
+try:
+    br._restyle_everywhere()
+finally:
+    br.__dict__.pop("windows", None)
+    br.__dict__.pop("_restyle_widgets", None)
+check("377 a theme change restyles every window", _rs377 == ["here", "other"],
+      str(_rs377))
+_sc377 = []
+_td377, _ts377 = B.theme_def, B.theme_seed
+B.theme_def = lambda *a: {"key": "mine-x377", "name": "X377", "mine": True}
+B.theme_seed = lambda *a: {}
+br.save_custom_theme = lambda name, seed, **k: _sc377.append((name, k.get("key")))
+try:
+    br.accent_override("#123456")
+finally:
+    B.theme_def, B.theme_seed = _td377, _ts377
+    br.__dict__.pop("save_custom_theme", None)
+check("377 a new accent on a theme of his own changes that theme",
+      _sc377 == [("X377", "mine-x377")], str(_sc377))
+_js377 = br._theme_script().sourceCode()
+_dir377 = B.QUrl.fromLocalFile(str(B.APP_DIR) + "/").toString(
+    B.QUrl.ComponentFormattingOption.FullyEncoded)
+check("377 the own-page theme only paints the browser's own folder",
+      B.json.dumps(_dir377) in _js377 and "indexOf(D)" in _js377, "")
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Two months, round 43: themes third look (133rd pass, fix 377)
+
+- The day/night theme plan (themeSchedule) actually runs now: a minute's wall-clock poll switches on its edges only, so a theme picked by hand stays until the next edge; a deleted theme in the plan is ignored.
+- A theme change restyles every window's session bar, suggestions popup, rail and dock, not only the window it came from.
+- A new accent on a theme of your own changes that theme instead of adding another "Accent Accent" copy.
+- The own-page theme only paints the browser's own pages, not an exported bookmarks.html in Downloads.
+
 ## Two months, round 42: screenshots and capture third look (132nd pass, fix 376)
 
 - The quick PDF asks first in a private tab, like every other capture, instead of writing the page to the downloads folder.

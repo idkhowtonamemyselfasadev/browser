@@ -10454,6 +10454,10 @@ THEME_JS = r"""
   if (location.protocol !== "file:") return;
   if (!/\/(start|settings|history|downloads|bookmarks|passwords)\.html$/
         .test(location.pathname)) return;
+  /* only our own folder: an exported bookmarks.html in Downloads was
+     painted in the theme's colours too (377) */
+  var D = %(dir)s;
+  if (D && location.href.indexOf(D) !== 0) return;
   var T = %(payload)s;
 
   function build(t) {
@@ -26409,6 +26413,7 @@ class Browser(QMainWindow):
         # were only armed when switched on, so after a restart neither
         # followed anything while Settings said they did
         if share is None:
+            self._arm_theme_schedule()
             if self.config.get("followSystemScheme", False):
                 self._watch_desktop_scheme()
                 self.follow_desktop_scheme()
@@ -37443,14 +37448,40 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                    else not (stop <= now < begin))
         return day if daytime else night
 
-    def apply_theme_schedule(self):
+    def apply_theme_schedule(self, edge_only=False):
+        """Switch to the theme the plan wants now. edge_only (the
+        minute poll): only when the plan's choice changed since the
+        last look, so a theme he picks by hand at noon stays until the
+        evening edge instead of being put back a minute later (377)."""
         want = self.theme_schedule()
+        if edge_only:
+            last = getattr(self, "_theme_sched_last", None)
+            self._theme_sched_last = want
+            if want == last:
+                return False
         if not want or want == self.config.get("theme"):
             return False
+        if not isinstance(want, str) or want not in THEME_INDEX:
+            return False      # a theme since deleted: keep the one in use
         self.config["theme"] = want
         self.save_config()
         self.apply_theme(want)
         return True
+
+    def _arm_theme_schedule(self):
+        """The plan was never looked at: no timer, no start call, so
+        the day and night themes never changed (377). A minute's poll of
+        the wall clock, as the evening dimmer does, which also catches
+        an edge slept through."""
+        timer = getattr(self, "_theme_sched_timer", None)
+        if timer is None:
+            timer = self._theme_sched_timer = QTimer(self)
+            timer.timeout.connect(
+                lambda: self.apply_theme_schedule(edge_only=True))
+        if not timer.isActive():
+            timer.start(60000)
+        QTimer.singleShot(1200,
+                          lambda: self.apply_theme_schedule(edge_only=True))
 
     def _header_menu(self, index, where=None):
         group = self.tabs.widget(index).group_header
@@ -58461,8 +58492,11 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             QWebEngineScript.InjectionPoint.DocumentCreation)
         script.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
         script.setRunsOnSubFrames(False)
-        script.setSourceCode(THEME_JS % {"payload":
-                                         json.dumps(self.own_page_theme())})
+        script.setSourceCode(THEME_JS % {
+            "payload": json.dumps(self.own_page_theme()),
+            "dir": json.dumps(QUrl.fromLocalFile(str(APP_DIR) + "/")
+                              .toString(QUrl.ComponentFormattingOption
+                                        .FullyEncoded))})
         return script
 
     def _password_script(self):
@@ -60638,6 +60672,16 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
     def _all_windows(self):
         wins = self.windows()
         return wins if self in wins else [self] + wins
+
+    def _restyle_everywhere(self):
+        """Every window's own-sheet widgets (session bar, completer,
+        rail, dock): a theme change restyled only the window it came
+        from, and the other kept the old colours there (377)."""
+        for win in self._all_windows():
+            try:
+                win._restyle_widgets()
+            except (AttributeError, RuntimeError):
+                pass
 
     def _windows_views(self):
         """(window, view) for every tab of every window, headers left
@@ -74270,7 +74314,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         app.setStyleSheet(theme_style() + look_style()
                           + self.chrome_extras())
         self._marks_everywhere()
-        self._restyle_widgets()
+        self._restyle_everywhere()
         self.apply_text_labels()
         self._place_furniture()
         return True
@@ -74560,7 +74604,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         if apply_now:
             self.apply_theme(key)
         else:
-            self._restyle_widgets()
+            self._restyle_everywhere()
         return key
 
     def drop_custom_theme(self, key):
@@ -74668,6 +74712,12 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         here = theme_def()
         seed = theme_seed(here["key"])
         seed["accent"] = colour.lower()
+        if here.get("mine"):
+            # already his: changed where it is. Each tweak made another
+            # "X Accent Accent" beside it (377)
+            return self.save_custom_theme(
+                here.get("name") or here["key"], seed, apply_now=True,
+                key=here["key"])
         name = "%s %s" % (here.get("name") or here["key"],
                           self._ui_str("themeAccentSuffix"))
         return self.save_custom_theme(name, seed, apply_now=True,
@@ -74697,7 +74747,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         self.refresh_theme_scripts()
         self.refresh_page_look()
         self.refresh_a11y()
-        self._restyle_widgets()
+        self._restyle_everywhere()
         # force-dark and a light theme cannot both be right
         self.apply_web_attributes()
         payload = json.dumps(json.dumps(self.own_page_theme(name)))
