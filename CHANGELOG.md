@@ -1,5 +1,12 @@
 # Changelog
 
+## Two months, round 44: context menus third look (134th pass, fix 378)
+
+- Closing several selected tabs asks before a locked tab or a running game goes, like every other bulk close.
+- Developer > Copy selector picks the element under the cursor at any zoom.
+- The character picker and Open-with submenus are freed with the right-click menu instead of piling up in memory.
+- Copy page as uses a popped-out tab's page title instead of its host name.
+
 ## Two months, round 43: themes third look (133rd pass, fix 377)
 
 - The day/night theme plan (themeSchedule) actually runs now: a minute's wall-clock poll switches on its edges only, so a theme picked by hand stays until the next edge; a deleted theme in the plan is ignored.

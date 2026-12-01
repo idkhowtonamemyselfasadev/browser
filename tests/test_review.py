@@ -24066,6 +24066,59 @@ _dir377 = B.QUrl.fromLocalFile(str(B.APP_DIR) + "/").toString(
 check("377 the own-page theme only paints the browser's own folder",
       B.json.dumps(_dir377) in _js377 and "indexOf(D)" in _js377, "")
 
+# 378: context menus third look -- the selection's Close asks for a
+# locked tab; the selector copy works at any zoom; the submenus die with
+# their menu; Copy page as names a popped-out tab after its page
+_ct378 = []
+_a378 = br.new_tab(url=srv.url("/twhome?a378"), switch=False)
+_b378 = br.new_tab(url=srv.url("/twother?b378"), switch=False)
+H.spin(300)
+_b378.locked = True
+_real_ct378 = br.close_tab
+br.close_tab = lambda at, ask=True, **k: _ct378.append(
+    (br.tabs.widget(at), ask))
+br.selected_tabs = lambda: [_a378, _b378]
+try:
+    br.selection_do("close")
+finally:
+    br.__dict__.pop("close_tab", None)
+    br.__dict__.pop("selected_tabs", None)
+_b378.locked = False
+check("378 closing the selected tabs asks before a locked one goes",
+      (_b378, True) in _ct378 and (_a378, False) in _ct378, str(_ct378))
+_dt378 = []
+_real_dt378 = br.dev_tool
+br.dev_tool = lambda name, view=None, then=None, **k: _dt378.append(k)
+_z378 = _a378.zoomFactor()
+_a378.setZoomFactor(2.0)
+try:
+    br.copy_selector(B.QPoint(200, 100), view=_a378)
+finally:
+    br.__dict__.pop("dev_tool", None)
+    _a378.setZoomFactor(_z378)
+check("378 the element under the cursor is found at any zoom",
+      _dt378 == [{"x": 100, "y": 50}], str(_dt378))
+_tm378 = br.text_tools_menu(view=_a378)
+_subs378 = [a.menu() for a in _tm378.actions() if a.menu() is not None]
+check("378 the character picker belongs to the menu it is in",
+      _subs378 and all(m.parent() is _tm378 for m in _subs378),
+      str([m.parent() for m in _subs378]))
+_tm378.deleteLater()
+_mini378 = br.pop_out_tab(br.tabs.indexOf(_a378)); H.spin(300)
+try:
+    _a378._last_title = "Page 378"
+    _md378 = br.copy_link_as("markdown", view=_a378)
+finally:
+    if _mini378 is not None:
+        _mini378.close()
+    H.spin(200)
+check("378 Copy page as names a popped-out tab after its page",
+      "Page 378" in (_md378 or ""), str(_md378))
+try:
+    br.close_tab(br.tabs.indexOf(_b378), ask=False)
+except Exception:
+    pass
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 

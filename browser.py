@@ -20521,8 +20521,9 @@ class WebView(QWebEngineView):
         # had the front tab's field rewritten and its address handed on
         sub.addMenu(browser.text_tools_menu(QMenu(ui("textTools"), sub),
                                             view=self))
-        sub.addMenu(browser.external_menu(url=browser._tab_url(self))
-                    ).setText(ui("extOpenWith"))
+        ext = browser.external_menu(url=browser._tab_url(self))
+        ext.setParent(sub, ext.windowFlags())     # see text_tools_menu
+        sub.addMenu(ext).setText(ui("extOpenWith"))
         sub.addAction(ui("qrTitle")).triggered.connect(
             lambda: browser.qr_code(browser._tab_url(self)))
 
@@ -30287,8 +30288,17 @@ class Browser(QMainWindow):
             # tab after it and the next index would be the wrong tab
             for view in sorted(tabs, key=self.tabs.indexOf, reverse=True):
                 at = self.tabs.indexOf(view)
-                if at >= 0:
-                    self.close_tab(at, ask=False)
+                if at < 0:
+                    continue
+                # a locked tab or a running game among the selected ones
+                # went with no question: asked, as close_tab asks (378)
+                guarded = (getattr(view, "locked", False)
+                           or getattr(view, "_game", False))
+                self.close_tab(at, ask=guarded)
+                try:
+                    if self.tabs.indexOf(view) < 0:
+                        done += 1
+                except RuntimeError:
                     done += 1
             self.clear_tab_selection()
             return done
@@ -33413,8 +33423,12 @@ class Browser(QMainWindow):
             if text:
                 QGuiApplication.clipboard().setText(text)
                 self.flash(text[:70])
+        # widget pixels to CSS pixels: at 150% elementFromPoint found
+        # an element half as far again down the page (378)
+        zoom = self._zoom_of(view if view is not None else self.current())
+        zoom = zoom if zoom and zoom > 0 else 1.0
         return self.dev_tool("selector", view=view, then=done,
-                             x=int(pos.x()), y=int(pos.y()))
+                             x=int(pos.x() / zoom), y=int(pos.y() / zoom))
 
     def pick_colour(self, pos, view=None):
         """The colour of one pixel of the page, in all three ways."""
@@ -41181,8 +41195,11 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             menu.addAction(self._ui_str(label)).triggered.connect(
                 lambda _c=False, h=how: self.text_tool(h, view))
         menu.addSeparator()
-        menu.addMenu(self.char_picker(view)).setText(
-            self._ui_str("charPicker"))
+        picker = self.char_picker(view)
+        # parented to the window, every right-click kept one for good
+        # with its fifty actions; the menu it sits in takes it (378)
+        picker.setParent(menu, picker.windowFlags())
+        menu.addMenu(picker).setText(self._ui_str("charPicker"))
         # a lambda: connected bare, triggered's checked=False arrived as
         # the view, and big_editor(False) died on False.page()
         menu.addAction(self._ui_str("bigEditor")).triggered.connect(
@@ -56096,7 +56113,9 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         if view is None or not hasattr(view, "url"):
             return ""
         url = clean_url(view.url().toString())
-        title = (self._tab_title(self.tabs.indexOf(view)) or "").strip() \
+        # _view_title: a popped-out tab is not in the strip, and its
+        # title came back empty and the host stood in for it (378)
+        title = (self._view_title(view) or "").strip() \
             or QUrl(url).host()
         if style == "html":
             text = '<a href="%s">%s</a>' % (html.escape(url),
