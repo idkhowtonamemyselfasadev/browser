@@ -18928,6 +18928,16 @@ class Bridge(QObject):
         # pins: adding one on the start page lights it up on the
         # taskbar without anything being restarted
         self.browser.refresh_pins()
+        # two open start pages each wrote their own copy back over the
+        # other's quick links and wallpaper: the others hear it now (379)
+        payload = json.dumps(json.dumps(self.browser.config["startPage"]))
+        for view in self.browser._own_open_pages():
+            try:
+                view.page().runJavaScript(
+                    "window.__applyStartData && window.__applyStartData(%s)"
+                    % payload, MAIN_WORLD_ID)
+            except RuntimeError:
+                continue
 
     @pyqtSlot(result=int)
     def exportPrivacy(self):

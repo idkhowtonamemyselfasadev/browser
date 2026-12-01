@@ -1119,6 +1119,11 @@
   // the wizard flag, wallpaper, search position and quick links are
   // shared across all virtual browsers via the browser's config
   const SHARED_KEYS = ["setupDone", "quicklinks", "bg", "custombg", "searchpos"];
+  let lastShared = "";
+  function sharedKey(d) {
+    return JSON.stringify(SHARED_KEYS.map((k) => d[k] === undefined ? null
+      : (typeof d[k] === "string" ? d[k] : JSON.stringify(d[k]))));
+  }
   function syncStartData() {
     if (!bridge) return;
     const data = {};
@@ -1126,6 +1131,7 @@
       const v = localStorage.getItem(k);
       if (v !== null) data[k] = v;
     }
+    lastShared = sharedKey(data);
     bridge.setStartData(JSON.stringify(data));
   }
 
@@ -1327,6 +1333,36 @@
   // taskbar, in the dock, from a page's right-click menu. The list is
   // the same list, so it lands here too, without a reload and without
   // being sent straight back where it came from.
+  // the shared store, laid over this page's own copy. Another open
+  // start page saved: without this, this page's next save wrote its
+  // stale copy back over that edit (379). Nothing changed = no redraw.
+  // Pages of one jar share localStorage, so the snapshot this page last
+  // sent or took is what tells a real change from its own echo.
+  function applyShared(data, always) {
+    const key = sharedKey(data);
+    if (!always && key === lastShared) return;
+    lastShared = key;
+    for (const k of SHARED_KEYS) {
+      // a value that is not text went in as "[object Object]"
+      if (data[k] !== undefined)
+        localStorage.setItem(k, typeof data[k] === "string"
+                             ? data[k] : JSON.stringify(data[k]));
+      // taken away elsewhere (Center for the search box):
+      // kept here, the old value was written back
+      else if (k !== "setupDone") localStorage.removeItem(k);
+    }
+    links = readLinks(localStorage.getItem("quicklinks")) || DEFAULTS;
+    render();
+    applyBg();
+    applySearchPos();
+  }
+  window.__applyStartData = function (j) {
+    try {
+      const data = JSON.parse(j || "{}");
+      if (data && typeof data === "object" && data.setupDone) applyShared(data, false);
+    } catch (e) {}
+  };
+
   window.__applyPins = function (j) {
     try {
       const list = (typeof j === "string") ? JSON.parse(j) : j;
@@ -2615,19 +2651,7 @@
             // land there while this jar's start page is shut. A jar
             // that had run setup kept its old copy, and its next edit
             // wrote that copy back over the pins.
-            for (const k of SHARED_KEYS) {
-              // a value that is not text went in as "[object Object]"
-              if (data[k] !== undefined)
-                localStorage.setItem(k, typeof data[k] === "string"
-                                     ? data[k] : JSON.stringify(data[k]));
-              // taken away elsewhere (Center for the search box):
-              // kept here, the old value was written back
-              else if (k !== "setupDone") localStorage.removeItem(k);
-            }
-            links = readLinks(localStorage.getItem("quicklinks")) || DEFAULTS;
-            render();
-            applyBg();
-            applySearchPos();
+            applyShared(data, true);
           } else if (localStorage.getItem("setupDone") && !data.setupDone) {
             syncStartData();  // seed the shared store from this jar
           } else if (data.quicklinks !== undefined) {
@@ -2769,7 +2793,10 @@
   // tab was hidden and shown again
   window.__settingsChanged = () => { loadExtras(); refreshSettings(); };
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) syncSettings();
+    if (document.hidden) return;
+    syncSettings();
+    // and the shared store, in case a push was missed while hidden (379)
+    if (bridge) bridge.getStartData((j) => window.__applyStartData(j));
   });
   document.getElementById("allsettings").onclick = () => {
     // a pane over the tab, not a page this tab travels to: the little

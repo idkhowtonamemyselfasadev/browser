@@ -1,5 +1,9 @@
 # Changelog
 
+## Two months, round 45: start page third look (135th pass, fix 379)
+
+- Two open start pages no longer write over each other's quick links, wallpaper or search position: a save on one is pushed to the other open own pages, and a start page re-reads the shared store when it is shown again.
+
 ## Two months, round 44: context menus third look (134th pass, fix 378)
 
 - Closing several selected tabs asks before a locked tab or a running game goes, like every other bulk close.

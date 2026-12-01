@@ -24119,6 +24119,41 @@ try:
 except Exception:
     pass
 
+# 379: start page third look -- two open start pages no longer write
+# their stale copies over each other's quick links and wallpaper
+_keep379 = json.dumps(br.config.get("startPage", {}))
+_sp379 = dict(br.config.get("startPage") or {})
+_sp379["setupDone"] = "1"
+br.config["startPage"] = _sp379
+_a379 = br.new_tab()
+_b379 = br.new_tab()
+try:
+    for _v379 in (_a379, _b379):
+        H.wait_for(lambda: jsq(_v379, "typeof window.__applyStartData === 'function'"
+                                      " && typeof save === 'function'",
+                               B.MAIN_WORLD_ID) is True, 10000)
+    H.spin(800)
+    jsq(_a379, "links = [{url: 'https://a379.example/', name: 'A379'}]; save(); 1",
+        B.MAIN_WORLD_ID)
+    H.wait_for(lambda: "A379" in (jsq(
+        _b379, "JSON.stringify(links.map(l => l.name))", B.MAIN_WORLD_ID) or ""), 5000)
+    _bl379 = jsq(_b379, "JSON.stringify(links.map(l => l.name))", B.MAIN_WORLD_ID)
+    # and B's own next save keeps A's edit instead of writing over it
+    jsq(_b379, "localStorage.setItem('searchpos', 'top'); syncStartData(); 1",
+        B.MAIN_WORLD_ID)
+    H.spin(300)
+    _st379 = br.config.get("startPage") or {}
+    check("379 a quick link added on one start page shows on the other open one",
+          _bl379 == '["A379"]', _bl379)
+    check("379 the other start page's next save keeps that quick link",
+          "a379.example" in str(_st379.get("quicklinks"))
+          and _st379.get("searchpos") == "top", str(_st379)[:200])
+finally:
+    _close_if_open(_a379)
+    _close_if_open(_b379)
+    br.bridge.setStartData(_keep379)
+    H.spin(200)
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 
