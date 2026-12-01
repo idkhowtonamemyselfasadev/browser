@@ -398,16 +398,25 @@ def save(image, directory, pattern="shot-%Y%m%d-%H%M%S", title="", host="",
     if not raw:
         return None
     path = directory / name_for(pattern, title, host, fmt)
+    # a pattern with a folder in it ("%Y-%m/shot") never saved: only the
+    # top folder was made. One that climbs out of it ("../") is put
+    # back inside it, under its own last part (376)
+    try:
+        inside = path.resolve().is_relative_to(directory.resolve())
+    except (OSError, ValueError):
+        inside = False
+    if not inside:
+        path = directory / path.name
     # the stem and the extension of the first name, taken once: re-read
     # from the renamed path each pass, shot.png and shot-2.png made
     # shot-2-3.png
     stem, ext = path.stem, path.suffix
     n = 2
     while path.exists():
-        path = directory / ("%s-%d%s" % (stem, n, ext))
+        path = path.parent / ("%s-%d%s" % (stem, n, ext))
         n += 1
     try:
-        directory.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         _write_atomic(path, raw)
     except OSError:
         return None

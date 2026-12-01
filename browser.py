@@ -32686,6 +32686,16 @@ class Browser(QMainWindow):
             counts.pop(key, None)
             capture.redact(view, APP_WORLD_ID, False)
 
+    def _visible_redacted(self, view):
+        """capture.visible with the password blur on, as shot_visible
+        takes it: copy-with-link, annotate and the stamped capture
+        grabbed the view raw and ignored shotRedact (376)."""
+        self._shot_prepare(view)
+        try:
+            return capture.visible(view)
+        finally:
+            self._shot_finish(view)
+
     def _shot_claim(self, view):
         """Take the right to walk this view down the page. False when a
         capture of it is already doing that: two walks at once moved the
@@ -62411,7 +62421,8 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             # private one is not pictured unless Settings says so
             if not self.shot_allowed(view):
                 return ""
-            image = capture.visible(view) if capture is not None else None
+            image = (self._visible_redacted(view)
+                     if capture is not None else None)
         if image is None or image.isNull():
             return ""
         try:
@@ -62500,7 +62511,15 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                 * self._zoom_of(view)
             rect = (int(box["x"] * ratio) - 6, int(box["y"] * ratio) - 6,
                     int(box["w"] * ratio) + 12, int(box["h"] * ratio) + 12)
-            shot = capture.area(view, rect) if capture is not None else None
+            shot = None
+            if capture is not None:
+                self._shot_prepare(view)
+                try:
+                    shot = capture.area(view, rect)
+                except RuntimeError:
+                    shot = None
+                finally:
+                    self._shot_finish(view)
             if shot is None or shot.isNull():
                 if then:
                     then(None)
@@ -62528,7 +62547,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             view = self.current() if view is None else view
             if not self.shot_allowed(view):
                 return None
-            image = capture.visible(view)
+            image = self._visible_redacted(view)
             source = self._shot_source(view)
         else:
             source = ("", "")
@@ -62604,7 +62623,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         if image is None:
             if not self.shot_allowed(view):
                 return None
-            image = capture.visible(view)
+            image = self._visible_redacted(view)
         if image is None or image.isNull():
             return None
         try:
@@ -62757,7 +62776,12 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             # closed during the wait or the walk down the page: nothing
             # to capture, and the phone agent still has to be given back
             if self._live_page(view) is not None:
-                shot = capture.full_page(view, APP_WORLD_ID, limit=H * 4)
+                self._shot_prepare(view)
+                try:
+                    shot = capture.full_page(view, APP_WORLD_ID,
+                                             limit=H * 4)
+                finally:
+                    self._shot_finish(view)
         except RuntimeError:
             shot = None
         finally:
@@ -62800,6 +62824,13 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             return None
         if not url.toString():
             return None
+        # read now: closed during the waits below, the tab's own title
+        # and host could no longer be asked for (376)
+        try:
+            title0 = self._tab_title(self.tabs.indexOf(view))
+            host0 = url.host()
+        except RuntimeError:
+            title0, host0 = "", ""
         # Qt stops a zoom at 5.0: a tab at 200% asked for three times
         # that got 5.0, a wider layout than the tab's own. A smaller
         # scale keeps the layout width the same.
@@ -62812,23 +62843,32 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         shell.resize(wide, tall)
         shell.setZoomFactor(view.zoomFactor() * scale)
         self._hidpi_view = shell
-        loop = QEventLoop()
-        shell.loadFinished.connect(lambda _ok=True: loop.quit())
-        QTimer.singleShot(12000, loop.quit)
-        shell.show()
-        shell.load(url)
-        loop.exec()
-        # a moment more for the fonts and the pictures to land
-        settle = QEventLoop()
-        QTimer.singleShot(700, settle.quit)
-        settle.exec()
-        shot = capture.visible(shell)
-        shell.hide()
-        shell.deleteLater()
-        self._hidpi_view = None
-        if shot.isNull():
+        shot = None
+        try:
+            loop = QEventLoop()
+            shell.loadFinished.connect(lambda _ok=True: loop.quit())
+            QTimer.singleShot(12000, loop.quit)
+            shell.show()
+            shell.load(url)
+            loop.exec()
+            # a moment more for the fonts and the pictures to land
+            settle = QEventLoop()
+            QTimer.singleShot(700, settle.quit)
+            settle.exec()
+            shot = capture.visible(shell)
+        finally:
+            shell.hide()
+            shell.deleteLater()
+            self._hidpi_view = None
+        if shot is None or shot.isNull():
             return None
-        path = self._shot_done(shot, copy=copy, save=save, view=view)
+        if self._live_page(view) is None:
+            # the tab closed while the page loaded: the picture is still
+            # his, named from what was read before
+            path = self._shot_done(shot, copy=copy, save=save,
+                                   title=title0, host=host0)
+        else:
+            path = self._shot_done(shot, copy=copy, save=save, view=view)
         if path:
             self.note_capture(path)
         return path
@@ -62859,8 +62899,11 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                 if facts else 0
             step = max(40, int(facts["clientHeight"])) if facts else 40
             wide = int(facts["width"] * ratio) if facts else 0
+            # where he had it: put back there, not at the top (376)
+            was_top = int(round(float(facts.get("scrollTop", 0) or 0))) \
+                if facts else 0
         except (RuntimeError, KeyError, TypeError, ValueError):
-            facts, tall = None, 0
+            facts, tall, was_top = None, 0, 0
         if not facts or tall < 1 or wide < 1:
             # the tab or the element is gone, or has nothing to scroll
             self.flash(self._ui_str("shotFailed"))
@@ -62909,7 +62952,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         finally:
             painter.end()
             try:
-                self._scroll_inner(view, selector, 0)
+                self._scroll_inner(view, selector, was_top)
             except RuntimeError:
                 pass
         if not walked:
@@ -63039,6 +63082,10 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         view = self.current() if view is None else view
         page = self._live_page(view)
         if page is None:
+            return ""
+        # the whole page kept on disk: a private tab is not, unless
+        # Settings says captures of private tabs are fine (376)
+        if not self.shot_allowed(view):
             return ""
         where = self.download_dir()
         try:

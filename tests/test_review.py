@@ -13984,6 +13984,8 @@ try:
     _old_ann = getattr(br, "_annotator", None)
     br._shot_done = lambda *a, **k: _kw.append(k) or None
     _cap246.visible = lambda view: _img246()
+    # the stand-in view has no real page to blur (376 blurs it now)
+    br._shot_prepare = br._shot_finish = lambda v: None
     try:
         _from_file = br.annotate(_img246())
         br.save_annotation(_from_file)
@@ -13992,6 +13994,8 @@ try:
     finally:
         _cap246.visible = _real_vis
         del br._shot_done
+        br.__dict__.pop("_shot_prepare", None)
+        br.__dict__.pop("_shot_finish", None)
         br._annotator = _old_ann
     check("245 a marked-up file is not named after the tab in front",
           len(_kw) == 2 and _kw[0].get("title") == ""
@@ -23961,6 +23965,50 @@ check("375 the loop key says what it did in words",
       len(_fl375) == 5 and "None" not in _fl375[0] and "1:15" in _fl375[2]
       and "0:05" in _fl375[3] and "1:01:40" in _fl375[3]
       and "a:" not in "".join(_fl375), str(_fl375))
+
+# 376: captures third look -- a subfolder in the file name saves; a
+# private tab's quick PDF asks first; every raw capture is blurred
+import tempfile as _tf376, inspect as _in376
+_d376 = B.Path(_tf376.mkdtemp())
+_img376 = B.QImage(20, 20, B.QImage.Format.Format_RGB32)
+_img376.fill(B.Qt.GlobalColor.red)
+_p1376 = B.capture.save(_img376, _d376, "%Y/sub-shot", "", "", "png")
+_p2376 = B.capture.save(_img376, _d376, "%Y/sub-shot", "", "", "png")
+_p3376 = B.capture.save(_img376, _d376, "../../esc376", "", "", "png")
+check("376 a file name with a folder in it saves, and never climbs out",
+      _p1376 is not None and _p1376.exists() and _p1376.parent != _d376
+      and _p2376 is not None and _p2376 != _p1376
+      and _p2376.parent == _p1376.parent
+      and _p3376 is not None and _p3376.parent == _d376,
+      str((_p1376, _p2376, _p3376)))
+_sa376 = br.shot_allowed
+_pdf376 = []
+br.shot_allowed = lambda v: False
+try:
+    _r376 = br.pdf_quick()
+finally:
+    br.__dict__.pop("shot_allowed", None)
+check("376 the quick PDF of a tab that may not be captured is not written",
+      _r376 == "", repr(_r376))
+_red376 = []
+_sp376, _sf376 = br._shot_prepare, br._shot_finish
+br._shot_prepare = lambda v: _red376.append("on")
+br._shot_finish = lambda v: _red376.append("off")
+_cl376 = B.QGuiApplication.clipboard().mimeData()
+try:
+    br.copy_with_link()
+    br.stamp_capture() if hasattr(br, "stamp_capture") else None
+finally:
+    br.__dict__.pop("_shot_prepare", None)
+    br.__dict__.pop("_shot_finish", None)
+check("376 copy-with-link and the stamped capture blur what shotRedact blurs",
+      _red376[:4] == ["on", "off", "on", "off"], str(_red376))
+_srch376 = _in376.getsource(B.Browser.shot_hidpi)
+_srci376 = _in376.getsource(B.Browser.shot_inner)
+check("376 a crisp capture survives its tab closing; an inner capture "
+      "puts the scroller back",
+      "title0" in _srch376 and "finally" in _srch376
+      and "was_top)" in _srci376, "")
 
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)

@@ -1,5 +1,13 @@
 # Changelog
 
+## Two months, round 42: screenshots and capture third look (132nd pass, fix 376)
+
+- The quick PDF asks first in a private tab, like every other capture, instead of writing the page to the downloads folder.
+- Copy with link, annotate, the stamped capture, the selection picture and the phone screenshot blur password fields when that setting is on.
+- A crisp (HiDPI) capture survives its tab closing mid-load, and its hidden view is always thrown away.
+- A screenshot file name with a folder in it ("%Y-%m/shot") saves into that folder; one with "../" stays inside the screenshot folder.
+- An inner-area capture puts the scroller back where it was, not at the top.
+
 ## Two months, round 41: video and sound third look (131st pass, fix 375)
 
 - The sleep timer and "Pause everything" now reach popped-out tabs and every other window, with one pause flag shared by all windows.
