@@ -24172,6 +24172,57 @@ finally:
     br.apply_proxy()
     _w380.close(); H.spin(300)
 
+# 381: fullscreen third look -- a video's fullscreen ends inside F11
+# without ending F11; the bar of a popped-out tab leaves the main window
+# alone; leaving F11 keeps an auto-hidden toolbar tucked away
+_sf381 = []
+_v381 = br.current()
+br.isFullScreen = lambda: True
+br.set_fullscreen = lambda on: _sf381.append(on)
+try:
+    br._fs_view = None
+    br._page_fullscreen(_v381, True)
+    br._exit_page_fullscreen()
+    br._page_fullscreen(_v381, False)   # the engine's echo
+finally:
+    br.__dict__.pop("isFullScreen", None)
+    br.__dict__.pop("set_fullscreen", None)
+check("381 a video leaving fullscreen inside F11 leaves F11 on",
+      False not in _sf381, _sf381)
+_pv381 = br.new_tab(url=srv.url("/twhome?p381"), switch=False); H.spin(300)
+_mini381 = br.pop_out_tab(br.tabs.indexOf(_pv381)); H.spin(300)
+_pf381, _mf381 = [], []
+br._page_fullscreen = lambda v, on: _pf381.append(on)
+try:
+    if _mini381 is not None:
+        _mini381.page_fullscreen = lambda on: _mf381.append(on)
+    br.leave_fullscreen(_pv381)
+finally:
+    br.__dict__.pop("_page_fullscreen", None)
+    if _mini381 is not None:
+        _mini381.__dict__.pop("page_fullscreen", None)
+        _mini381.close()
+    H.spin(200)
+check("381 stopping a popped-out tab's fullscreen leaves the main window alone",
+      _mini381 is not None and _pf381 == [] and _mf381 == [False],
+      (_pf381, _mf381))
+_ah381 = br.config.get("autoHideChrome", "__absent__")
+br.config["autoHideChrome"] = True
+try:
+    br.show_chrome(False)
+    br.set_fullscreen(True); H.spin(200)
+    br.set_fullscreen(False); H.spin(200)
+    _st381 = (br.chrome.isHidden(), br.chrome_shown())
+finally:
+    if _ah381 == "__absent__":
+        br.config.pop("autoHideChrome", None)
+    else:
+        br.config["autoHideChrome"] = _ah381
+    br.show_chrome(True)
+    H.spin(200)
+check("381 leaving F11 keeps an auto-hidden toolbar tucked away",
+      _st381 == (True, False), _st381)
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 

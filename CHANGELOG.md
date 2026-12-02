@@ -1,5 +1,11 @@
 # Changelog
 
+## Two months, round 47: windows and fullscreen third look (137th pass, fix 381)
+
+- A video leaving fullscreen inside F11 no longer takes the window out of F11 as well (the engine's echo of our own exit was handled as a second exit).
+- The fullscreen bar's stop/never on a popped-out tab ends that window's fullscreen, not the main window's.
+- Leaving F11 keeps an auto-hidden toolbar tucked away instead of leaving it stuck up until the mouse touched the top edge.
+
 ## Two months, round 46: network third look (136th pass, fix 380)
 
 - Switching the proxy (menu, profile saved or deleted, proxy rules) now reaches every open window: the other windows kept the old route for the browser's own fetches, and showed it on their proxy button, until a restart.

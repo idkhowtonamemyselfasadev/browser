@@ -58140,6 +58140,11 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             view.setFocus()
 
     def _page_fullscreen(self, view, on):
+        # nothing in page fullscreen: the engine's echo of an exit we
+        # already did found _fs_kept cleared and ended F11 as well (381)
+        if not on and getattr(self, "_fs_view", None) is None:
+            self._fs_esc.setEnabled(False)
+            return
         # in F11's fullscreen already: a video's fullscreen and its end
         # took the window out of the fullscreen he had put it in
         if on and getattr(self, "_fs_view", None) is None:
@@ -58176,7 +58181,12 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         if hide:
             self.tabs.tabBar().setVisible(False)
         else:
-            self._apply_strip_visibility()
+            # through show_chrome, so the auto-hide state agrees with
+            # what is on screen: it stayed up, stuck, until the mouse
+            # touched the top edge (381)
+            self.show_chrome(self.chrome_shown()
+                             if self.config.get("autoHideChrome", False)
+                             else True)
         # a video filling the screen is not the moment for a taskbar --
         # and a window for one site never has one
         app = bool(getattr(self, "_app_url", None))
@@ -67776,7 +67786,15 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                 APP_WORLD_ID, lambda _r: None)
         except RuntimeError:
             return False
-        self._page_fullscreen(view, False)
+        # a popped-out tab's fullscreen is its own window's (381)
+        try:
+            mini = view.window()
+        except RuntimeError:
+            mini = None
+        if isinstance(mini, MiniWindow):
+            mini.page_fullscreen(False)
+        elif view is getattr(self, "_fs_view", None):
+            self._page_fullscreen(view, False)
         return True
 
     # ---- the rest of the reading work ----
