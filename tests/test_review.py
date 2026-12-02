@@ -12848,7 +12848,7 @@ check("TLS0/TLS3 sleep_tab and freeze_tab refuse music and agent tabs",
 check("TL5 sleep_tab reads the lifecycle state back",
       _s225.count("lifecycleState()") >= 2)
 check("TL1 game_mode records only tabs that were awake",
-      "was_up" in _insp225.getsource(B.Browser.game_mode))
+      "was_up" in _insp225.getsource(B.Browser._game_mode_apply))
 _v225 = br.new_tab(url=B.as_qurl(srv.url("/twhome")), switch=False)
 try:
     _v225._keep_playing = True
@@ -24240,6 +24240,76 @@ try:
           and _kept382, (_before382, _after382, _kept382))
 finally:
     _close_if_open(_c382)
+
+# 383: gaming third look -- game mode switched in one window reaches the
+# other; the shoulder buttons step like Ctrl+Tab; the pad loop survives
+# off/on in the background; popped-out tabs hear the pad; the Discord
+# keys find the Discord tab in any window
+_gm383 = br.config.get("gameMode", False)
+br.config["gameMode"] = False
+_g1_383 = br.new_tab(url=srv.url("/twhome?g383"), switch=False)
+_w383 = br.new_window(); H.spin(700)
+_g2_383 = _w383.new_tab(url=srv.url("/twother?g383"), switch=False); H.spin(500)
+try:
+    br.game_mode(True); H.spin(200)
+    _on383 = (_g1_383.page().isAudioMuted(), _g2_383.page().isAudioMuted())
+    _w383.game_mode(); H.spin(200)
+    _off383 = (_g1_383.page().isAudioMuted(), _g2_383.page().isAudioMuted(),
+               br.config.get("gameMode"))
+finally:
+    br.config["gameMode"] = True
+    br.game_mode(False)
+    br.config["gameMode"] = _gm383
+    _close_if_open(_g1_383)
+    _w383.close(); H.spin(300)
+check("383 game mode switched on in one window mutes the other window too, and off from there brings both back",
+      _on383 == (True, True) and _off383 == (False, False, False),
+      (_on383, _off383))
+_cy383 = []
+_pad383 = br.config.get("gamepadOn", False)
+br.config["gamepadOn"] = True
+br._cycle = lambda step: _cy383.append(step)
+br.play_tool = lambda name, view=None, then=None, **k: then and then("nexttab")
+try:
+    br._pad_tick()
+finally:
+    br.__dict__.pop("_cycle", None)
+    br.__dict__.pop("play_tool", None)
+check("383 a shoulder button steps over headers and hidden tabs, as Ctrl+Tab does",
+      _cy383 == [1], _cy383)
+_src383 = (B.APP_DIR / "browser.py").read_text(encoding="utf-8")
+check("383 the pad loop of a background tab survives off and on again",
+      'window.__padStop = false;\n  if (window.__padLoop) return "already";' in _src383)
+_pv383 = br.new_tab(url=srv.url("/twhome?pp383"), switch=False); H.spin(300)
+_mini383 = br.pop_out_tab(br.tabs.indexOf(_pv383)); H.spin(300)
+_pt383 = []
+br.play_tool = lambda name, view=None, then=None, arg=None, **k: _pt383.append((name, view, arg))
+try:
+    br.gamepad(on=False)
+finally:
+    br.__dict__.pop("play_tool", None)
+    br.config["gamepadOn"] = _pad383
+    if _mini383 is not None:
+        _mini383.close()
+    H.spin(200)
+check("383 turning the gamepad off reaches a popped-out tab",
+      ("gamepad", _pv383, False) in _pt383, len(_pt383))
+_js383 = []
+class _Pg383:
+    def runJavaScript(self, *a):
+        _js383.append(a[0][:40])
+class _Dv383:
+    def url(self):
+        return B.QUrl("https://discord.com/channels/@me")
+    def page(self):
+        return _Pg383()
+br._windows_views = lambda: [(None, _Dv383())]
+try:
+    _dk383 = br.discord_key("mute")
+finally:
+    br.__dict__.pop("_windows_views", None)
+check("383 the Discord keys find the Discord tab in any window",
+      _dk383 is True and len(_js383) == 1, (_dk383, _js383))
 
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)

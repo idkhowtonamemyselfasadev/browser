@@ -36658,6 +36658,29 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             return want
         self.config["gameMode"] = want
         self.save_config()
+        # the flag is every window's: switched in one, the other window
+        # kept playing, or (off from there) A's tabs stayed asleep and
+        # muted with game mode reading off (383)
+        for win in self._all_windows():
+            try:
+                win._game_mode_apply(want)
+            except RuntimeError:
+                continue
+        if want and hasattr(os, "nice") and not getattr(
+                self._root_window(), "_game_niced", False):
+            # once per run: a process can lower its own priority but
+            # never raise it back, so a nice(5) on every switch-on left
+            # the browser at 19 after a few evenings of games
+            try:
+                os.nice(5)
+            except OSError:
+                pass
+            self._root_window()._game_niced = True
+        self.flash(self._ui_str("gameOn" if want else "gameOff"))
+        return want
+
+    def _game_mode_apply(self, want):
+        """This window's half of game mode: its tabs, its undo list."""
         if want:
             self._game_woke = []
             # the ones he had muted himself stay muted afterwards
@@ -36679,16 +36702,6 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                 if self.sleep_tab(view, True) and was_up:
                     self._game_woke.append(view)
             self.mute_all_tabs(on=True)
-            # once per run: a process can lower its own priority but
-            # never raise it back, so a nice(5) on every switch-on left
-            # the browser at 19 after a few evenings of games
-            if hasattr(os, "nice") and not getattr(self, "_game_niced",
-                                                   False):
-                try:
-                    os.nice(5)
-                except OSError:
-                    pass
-                self._game_niced = True
         else:
             for view in getattr(self, "_game_woke", []):
                 # a tab closed while it slept raised here, and the rest
@@ -36709,8 +36722,6 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                     except RuntimeError:
                         pass
             self._game_muted = set()
-        self.flash(self._ui_str("gameOn" if want else "gameOff"))
-        return want
 
     def notifications_blocked(self):
         """While game mode is on, a site asking to send notifications is
@@ -36860,7 +36871,8 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
     def discord_key(self, what):
         """Mute, deafen or hang up in the Discord tab from anywhere in
         the browser — the tab does not have to be the one in front."""
-        for _, view in self._real_tabs():
+        # in any window: only this window's tabs were searched (383)
+        for _, view in self._windows_views():
             try:
                 host = view.url().host()
             except RuntimeError:
@@ -46148,6 +46160,14 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         for _i, other in self._real_tabs():
             if other is not front:
                 self.play_tool("gamepad", view=other, arg=want)
+        # and the popped-out ones, out of the strip (383)
+        for mini in list(getattr(self, "_popouts", None) or []):
+            other = getattr(mini, "view", None)
+            if other is not None and other is not front:
+                try:
+                    self.play_tool("gamepad", view=other, arg=want)
+                except RuntimeError:
+                    continue
         return done
 
     def _start_pad_timer(self):
@@ -46172,14 +46192,13 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         """What the page cannot do itself: change tab."""
         def got(raw):
             want = str(raw or "")
+            # as Ctrl+Tab does: a raw index step landed on a group
+            # header or on a hidden tab of a collapsed group or another
+            # virtual browser (383)
             if want == "nexttab":
-                self.tabs.setCurrentIndex(
-                    (self.tabs.currentIndex() + 1) % max(1,
-                                                         self.tabs.count()))
+                self._cycle(1)
             elif want == "prevtab":
-                self.tabs.setCurrentIndex(
-                    (self.tabs.currentIndex() - 1) % max(1,
-                                                         self.tabs.count()))
+                self._cycle(-1)
 
         return self.play_tool("padwant", view=view, then=got)
 
@@ -85345,6 +85364,8 @@ PLAY_TOOLS = {
     window.__padStop = true;
     return "off";
   }
+  // on again before a hidden tab's loop saw the stop: the loop is kept
+  window.__padStop = false;
   if (window.__padLoop) return "already";
   if (!navigator.getGamepads) return "nopad";
   window.__padStop = false;

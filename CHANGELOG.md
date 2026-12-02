@@ -1,5 +1,13 @@
 # Changelog
 
+## Two months, round 49: gaming third look (139th pass, fix 383)
+
+- Game mode switched in one window now sleeps, mutes and brings back the tabs of every window: from the other window, off left the first window's tabs asleep and muted.
+- The controller's shoulder buttons step over group headers and hidden tabs, as Ctrl+Tab does.
+- A background tab's controller loop survives the gamepad being turned off and on again before the tab is shown.
+- Turning the gamepad on or off reaches popped-out tabs.
+- The Discord mute/deafen/hang-up keys find the Discord tab in any window.
+
 ## Two months, round 48: devtools third look (138th pass, fix 382)
 
 - The console menu and error badge show only the current page's errors: after the tab moved on, a clean page listed the previous site's errors. The log itself is still kept across pages for the agent bridge.
