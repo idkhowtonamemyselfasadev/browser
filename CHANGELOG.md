@@ -1,5 +1,9 @@
 # Changelog
 
+## Two months, round 46: network third look (136th pass, fix 380)
+
+- Switching the proxy (menu, profile saved or deleted, proxy rules) now reaches every open window: the other windows kept the old route for the browser's own fetches, and showed it on their proxy button, until a restart.
+
 ## Two months, round 45: start page third look (135th pass, fix 379)
 
 - Two open start pages no longer write over each other's quick links, wallpaper or search position: a save on one is pushed to the other open own pages, and a start page re-reads the shared store when it is shown again.

@@ -24154,6 +24154,24 @@ finally:
     br.bridge.setStartData(_keep379)
     H.spin(200)
 
+# 380: network third look -- a proxy switch reaches every window
+_keep380 = br.config.get("activeProxy", "system")
+_w380 = br.new_window(); H.spin(700)
+try:
+    br.config["activeProxy"] = "direct"
+    br.apply_proxy()
+    _t380 = _w380._nam.proxy().type()
+    br.config["activeProxy"] = "system"
+    br.apply_proxy()
+    _u380 = _w380._nam.proxy().type()
+    check("380 switching the proxy in one window switches the other window too",
+          _t380 == B.QNetworkProxy.ProxyType.NoProxy
+          and _u380 == B.QNetworkProxy.ProxyType.DefaultProxy, (_t380, _u380))
+finally:
+    br.config["activeProxy"] = _keep380
+    br.apply_proxy()
+    _w380.close(); H.spin(300)
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 

@@ -60527,11 +60527,18 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
     def apply_proxy(self):
         self._migrate_proxy()
         # rules route per-site inside Chromium (the PAC baked in at
-        # launch); QtNetwork follows the default mode
-        self._apply_proxy_profile(self.config.get("activeProxy", "system"))
+        # launch); QtNetwork follows the default mode. Every window has
+        # its own manager and button: the others kept the old route for
+        # the browser's own fetches, and showed it, until restart (380)
+        name = self.config.get("activeProxy", "system")
+        for win in self._all_windows():
+            try:
+                win._apply_proxy_profile(name)
+                win._update_proxy_btn()
+            except RuntimeError:
+                continue
         if self._proxy_restart_needed():
             self._show_restart_toast("Proxy change applies after a restart")
-        self._update_proxy_btn()
 
     def _proxy_restart_needed(self):
         """The web engine reads its proxy flags only at startup:
