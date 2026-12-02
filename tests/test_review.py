@@ -24223,6 +24223,24 @@ finally:
 check("381 leaving F11 keeps an auto-hidden toolbar tucked away",
       _st381 == (True, False), _st381)
 
+# 382: devtools third look -- the console menu and badge show this
+# page's errors, not the site the tab was on before
+_c382 = br.new_tab(url=srv.url("/twhome?c382"), switch=False)
+H.wait_for(lambda: "c382" in _c382.url().toString(), 8000); H.spin(400)
+try:
+    _c382.page().runJavaScript("console.error('err382'); 1", B.MAIN_WORLD_ID)
+    H.wait_for(lambda: br.console_badge(_c382) >= 1, 5000)
+    _before382 = br.console_badge(_c382)
+    _c382.setUrl(B.QUrl(srv.url("/twother?d382")))
+    H.wait_for(lambda: "d382" in _c382.url().toString(), 8000); H.spin(600)
+    _after382 = br.console_errors(_c382)
+    _kept382 = any(r.get("text") == "err382" for r in _c382.page().console_log)
+    check("382 a new page does not show the old page's console errors",
+          _before382 >= 1 and not any(r.get("text") == "err382" for r in _after382)
+          and _kept382, (_before382, _after382, _kept382))
+finally:
+    _close_if_open(_c382)
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 

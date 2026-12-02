@@ -19591,6 +19591,14 @@ class WebPage(QWebEnginePage):
         self.dialog_log = []
         self.dialog_answer = None
         self.loadFinished.connect(self._verify_channel)
+        # which document a console line came from: the log is kept
+        # across pages for the bridge, but the menu and the badge showed
+        # the last site's errors on a clean new page (382)
+        self._console_doc = 0
+        self.loadStarted.connect(self._next_console_doc)
+
+    def _next_console_doc(self):
+        self._console_doc += 1
 
     # ---- what the page says, and what it asks --------------------------
     def javaScriptConsoleMessage(self, level, message, line, source):
@@ -19610,7 +19618,8 @@ class WebPage(QWebEnginePage):
             return
         self.console_log.append({"level": name, "text": str(message)[:2000],
                                  "line": int(line),
-                                 "source": str(source)[:300]})
+                                 "source": str(source)[:300],
+                                 "doc": getattr(self, "_console_doc", 0)})
         del self.console_log[:-300]
         super().javaScriptConsoleMessage(level, message, line, source)
 
@@ -54186,6 +54195,10 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         if page is None:
             return []
         rows = list(getattr(page, "console_log", None) or [])
+        # this page's lines only, not the site before it (382)
+        doc = getattr(page, "_console_doc", None)
+        if doc is not None:
+            rows = [r for r in rows if r.get("doc", doc) == doc]
         if level:
             want = str(level).lower()
             rows = [r for r in rows

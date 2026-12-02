@@ -1,5 +1,9 @@
 # Changelog
 
+## Two months, round 48: devtools third look (138th pass, fix 382)
+
+- The console menu and error badge show only the current page's errors: after the tab moved on, a clean page listed the previous site's errors. The log itself is still kept across pages for the agent bridge.
+
 ## Two months, round 47: windows and fullscreen third look (137th pass, fix 381)
 
 - A video leaving fullscreen inside F11 no longer takes the window out of F11 as well (the engine's echo of our own exit was handled as a second exit).
