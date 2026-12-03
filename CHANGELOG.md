@@ -1,5 +1,11 @@
 # Changelog
 
+## Two months, round 51: tabs and history fourth look (140th pass, fix 385)
+
+- Reopening a closed tab no longer writes every page of its Back trail into the history again as a visit made now.
+- A page read while the tab's history was paused (or history was off) is no longer named as the next page's "came from" in history.json.
+- Test 359 no longer trips when the test server's port happens to contain 359.
+
 ## Two months, round 50: game tab moved to a window keeps its protection (fix 384)
 
 - A game-protected tab moved to a window of its own stays protected (never slept or discarded, asks before closing, keyboard lock on); it was left behind with the old view.

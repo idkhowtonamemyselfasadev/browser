@@ -23327,7 +23327,7 @@ try:
         {"t": 2, "tabs": [{"u": "https://gone359.example/b"},
                           {"u": "https://stay359.example/c"}]}]
     br.forget_site("gone359.example")
-    _left359 = [t.get("url") for t in br._closed_tabs if "359" in str(t.get("url"))]
+    _left359 = [t.get("url") for t in br._closed_tabs if "359.example" in str(t.get("url"))]
     _snaps359 = [[r["u"] for r in s["tabs"]] for s in br.config["tabSnapList"]]
 finally:
     br.save_config = _save359
@@ -24326,6 +24326,41 @@ finally:
             _v384._game = False
             _v384.locked = False
         _wm384.close(); H.spin(300)
+
+# 385: history fourth look -- a reopened tab's trail is not written down
+# again; a page read while the tab was paused is not named as the next
+# row's "came from"
+_h385 = br.config.get("history", True)
+br.config["history"] = True
+_t385 = br.new_tab(url=srv.url("/twhome?h385a"), switch=False)
+try:
+    H.wait_for(lambda: any("h385a" in r["url"] for r in br.history[-20:]), 8000)
+    H.load(_t385, srv.url("/twother?h385b")); H.spin(800)
+    _rb385 = [r for r in br.history[-20:] if "h385b" in r["url"]]
+    check("385 a page reached by a link names the page it came from",
+          _rb385 and "h385a" in _rb385[-1].get("f", ""), _rb385)
+    br.pause_history(view=_t385, on=True)
+    H.load(_t385, srv.url("/twhome?h385secret")); H.spin(800)
+    br.pause_history(view=_t385, on=False)
+    H.load(_t385, srv.url("/twother?h385c")); H.spin(800)
+    _rc385 = [r for r in br.history[-20:] if "h385c" in r["url"]]
+    check("385 a page read while the tab was paused is not named in the next row",
+          _rc385 and "h385secret" not in _rc385[-1].get("f", "")
+          and not any("h385secret" in r["url"] for r in br.history[-20:]),
+          _rc385)
+    _n385 = len(br.history)
+    _trail385 = [srv.url("/twhome?h385t1"), srv.url("/twother?h385t2"),
+                 srv.url("/twhome?h385t3")]
+    br.restore_tab_history(_t385, _trail385, at=1)
+    H.wait_for(lambda: not getattr(_t385, "_replaying_trail", True), 12000)
+    H.spin(300)
+    check("385 rebuilding a reopened tab's Back button writes no history",
+          not any("h385t" in r["url"] for r in br.history[-30:])
+          and "h385t2" in _t385.url().toString(),
+          (len(br.history) - _n385, _t385.url().toString()))
+finally:
+    br.config["history"] = _h385
+    _close_if_open(_t385)
 
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)

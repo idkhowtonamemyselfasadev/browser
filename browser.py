@@ -30784,6 +30784,12 @@ class Browser(QMainWindow):
                                                          len(trail) - 1))
         state = {"i": 0, "want": None}
 
+        def walked():
+            try:
+                view._replaying_trail = False
+            except RuntimeError:
+                pass
+
         def advance(_ok=True):
             # a load he started himself (typed address, clicked link)
             # also ends in loadFinished; the walker used to take that for
@@ -30799,6 +30805,7 @@ class Browser(QMainWindow):
                         view.loadFinished.disconnect(advance)
                     except (TypeError, RuntimeError):
                         pass
+                    walked()        # his own page is a real visit
                     return
             if state["i"] >= len(trail):
                 try:
@@ -30810,6 +30817,10 @@ class Browser(QMainWindow):
                         view.back()
                     except RuntimeError:
                         return
+                # the steps back land a moment later, and are not new
+                # visits either
+                QTimer.singleShot(2500 if at < len(trail) - 1 else 0,
+                                  walked)
                 return
             url = trail[state["i"]]
             state["i"] += 1
@@ -30823,6 +30834,7 @@ class Browser(QMainWindow):
         def start():
             try:
                 view.loadFinished.connect(advance)
+                view._replaying_trail = True
             except RuntimeError:
                 return
             advance()
@@ -57460,6 +57472,8 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             return          # nor a throwaway browser (the clean room)
         if getattr(view, "no_history", False):
             return          # he paused this one tab (see pause_history)
+        if getattr(view, "_replaying_trail", False):
+            return          # a reopened tab's Back button being rebuilt (385)
         if self.never_record(view.url().host(),
                              session=getattr(view, "session", None)
                              or self.active_session):
@@ -57472,6 +57486,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             # picture and the words used to be written all the same,
             # with no entry to belong to
             return
+        view._rec_page = self._tab_url(view)
         # the picture for the history grid, once the page has drawn
         if self.config.get("historyThumbs", False):
             QTimer.singleShot(1200, lambda v=view, u=self._tab_url(view):
@@ -57522,6 +57537,10 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         # record of its own tab.
         came = str(getattr(self._history_view, "_came_from", "") or "") \
             if getattr(self, "_history_view", None) is not None else ""
+        # and only a page that was written down itself: one read while
+        # the tab was paused or history was off is not named here (385)
+        if came and came != getattr(self._history_view, "_rec_page", None):
+            came = ""
         if came and came != entry["url"] and self._came_may_note(came):
             entry["f"] = came
         # which virtual browser the page was read in, so the history
