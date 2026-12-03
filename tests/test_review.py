@@ -24311,6 +24311,22 @@ finally:
 check("383 the Discord keys find the Discord tab in any window",
       _dk383 is True and len(_js383) == 1, (_dk383, _js383))
 
+# 384: a game tab moved to a window of its own is still protected
+_gt384 = br.new_tab(url=srv.url("/twhome?g384"), switch=False); H.spin(400)
+br.game_protect(view=_gt384, on=True)
+_wm384 = br.move_tab_to_window(br.tabs.indexOf(_gt384)); H.spin(600)
+try:
+    _mv384 = _wm384.current() if _wm384 is not None else None
+    check("384 a game tab moved to another window stays protected",
+          _mv384 is not None and _wm384.game_protected(_mv384)
+          and getattr(_mv384, "_no_discard", False), _mv384)
+finally:
+    if _wm384 is not None:
+        for _i384, _v384 in _wm384._real_tabs():
+            _v384._game = False
+            _v384.locked = False
+        _wm384.close(); H.spin(300)
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 

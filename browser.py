@@ -31678,9 +31678,17 @@ class Browser(QMainWindow):
                     at_spare = win.tabs.indexOf(w)
                     if at_spare >= 0:
                         win.close_tab(at_spare, ask=False, remember=False)
+        # a game tab stays one: protection and the keyboard lock were
+        # left behind with the old view (384)
+        game = bool(getattr(view, "_game", False))
         self.close_tab(index, ask=False, remember=False)
         if len(trail) > 1 and moved is not None:
             win.restore_tab_history(moved, trail, at)
+        if game and moved is not None:
+            try:
+                win.game_protect(view=moved, on=True)
+            except RuntimeError:
+                pass
         return win
 
     def move_group_to_window(self, group):

@@ -1,5 +1,9 @@
 # Changelog
 
+## Two months, round 50: game tab moved to a window keeps its protection (fix 384)
+
+- A game-protected tab moved to a window of its own stays protected (never slept or discarded, asks before closing, keyboard lock on); it was left behind with the old view.
+
 ## Two months, round 49: gaming third look (139th pass, fix 383)
 
 - Game mode switched in one window now sleeps, mutes and brings back the tabs of every window: from the other window, off left the first window's tabs asleep and muted.
