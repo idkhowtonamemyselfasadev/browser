@@ -77172,6 +77172,15 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         ids = {r["id"] for r in rows}
         added = 0
         TOP = object()
+        locks = []
+        before = {e.get("id") for e in self.bookmarks}
+
+        def stamp(made, row):
+            # the date it was first added, not the day of the restore:
+            # the recent list sorted a backup's links as new (386)
+            t = row.get("t")
+            if made is not None and made.get("id") not in before                     and isinstance(t, int) and 0 < t <= time.time():
+                made["t"] = t
 
         def walk(old_parent, new_parent, depth=0):
             nonlocal added
@@ -77188,7 +77197,13 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                     fid = _sane_number(self.add_bookmark_folder(
                         str(row.get("title") or ""), new_parent))
                     if fid:
+                        stamp(self._bookmark_by_id(fid), row)
+                        if row.get("locked"):
+                            locks.append(fid)   # after its contents are in
                         walk(row.get("id"), fid, depth + 1)
+                elif kind == "separator":
+                    # dropped on the way back in (386)
+                    stamp(self.add_separator(new_parent), row)
                 elif kind == "link":
                     url = str(row.get("url") or "")
                     made = self._add_link(url, str(row.get("title") or ""),
@@ -77206,9 +77221,14 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                             value = str(row.get(key) or "").strip()
                             if value and not made.get(key):
                                 made[key] = value[:cap]
+                        stamp(made, row)
                         added += 1
 
         walk(TOP, parent)
+        for fid in locks:
+            entry = self._bookmark_by_id(fid)
+            if entry is not None:
+                entry["locked"] = True
         return added
 
     def _import_json_bookmarks(self, tree, parent):
@@ -77850,7 +77870,29 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                   if entry["type"] == "folder" else {entry["id"]})
         self.bookmarks = [e for e in self.bookmarks if e["id"] not in doomed]
         self.save_bookmarks()
+        # its offline copy stayed on disk for good, a logged-in page and
+        # all; after the Undo window, for the ones still gone (386)
+        if any(str(i) in (self.config.get("offlineCopies") or {})
+               for i in doomed):
+            QTimer.singleShot(61000, lambda d=set(doomed):
+                              self._drop_offline_copies(d))
         return True
+
+    def _drop_offline_copies(self, ids):
+        here = {e.get("id") for e in self.bookmarks}
+        rows = dict(self.config.get("offlineCopies") or {})
+        gone = [i for i in ids if i not in here and str(i) in rows]
+        for i in gone:
+            rows.pop(str(i), None)
+            try:
+                (self.offline_dir() / ("%d.mhtml" % int(i))).unlink(
+                    missing_ok=True)
+            except (OSError, ValueError):
+                pass
+        if gone:
+            self.config["offlineCopies"] = rows
+            self.save_config(quiet=True)
+        return len(gone)
 
     def move_bookmark(self, bid, parent, index):
         """Reorder within a folder and move between folders, in one:

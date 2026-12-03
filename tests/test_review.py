@@ -24362,6 +24362,58 @@ finally:
     br.config["history"] = _h385
     _close_if_open(_t385)
 
+# 386: bookmarks fourth look -- a deleted bookmark's offline copy goes
+# after Undo; the own JSON backup brings back separators, dates, locks
+_bm386 = br._add_link("https://off386.example/p", "off386")
+_kp386 = br._add_link("https://keep386.example/p", "keep386")
+_rows386 = dict(br.config.get("offlineCopies") or {})
+_f386 = br.offline_dir() / ("%d.mhtml" % _bm386["id"])
+_k386 = br.offline_dir() / ("%d.mhtml" % _kp386["id"])
+try:
+    _f386.write_text("x"); _k386.write_text("y")
+    _oc386 = dict(_rows386)
+    _oc386[str(_bm386["id"])] = {"t": 1, "url": "https://off386.example/p"}
+    _oc386[str(_kp386["id"])] = {"t": 1, "url": "https://keep386.example/p"}
+    br.config["offlineCopies"] = _oc386
+    br.remove_bookmark(_bm386["id"])
+    _n386 = br._drop_offline_copies({_bm386["id"], _kp386["id"]})
+    _left386 = br.config.get("offlineCopies") or {}
+    check("386 a deleted bookmark's offline copy is removed, a kept one stays",
+          _n386 == 1 and not _f386.exists() and _k386.exists()
+          and str(_bm386["id"]) not in _left386 and str(_kp386["id"]) in _left386,
+          (_n386, _f386.exists(), _k386.exists()))
+finally:
+    br.remove_bookmark(_kp386["id"])
+    for _p386 in (_f386, _k386):
+        try:
+            _p386.unlink()
+        except OSError:
+            pass
+    br.config["offlineCopies"] = _rows386
+_imp386 = [
+    {"id": 9001, "type": "folder", "title": "F386", "parent": 0, "t": 1000,
+     "locked": True},
+    {"id": 9002, "type": "link", "title": "L386", "url": "https://imp386.example/",
+     "parent": 9001, "t": 2000},
+    {"id": 9003, "type": "separator", "title": "", "url": "", "parent": 9001,
+     "t": 3000}]
+br._import_own_bookmarks(_imp386, 0)
+_fd386 = [e for e in br.bookmarks if e.get("title") == "F386"]
+try:
+    _in386 = [e for e in br.bookmarks
+              if _fd386 and e.get("parent") == _fd386[0]["id"]]
+    check("386 the own JSON backup brings back separators, dates and locks",
+          len(_fd386) == 1 and _fd386[0].get("t") == 1000
+          and _fd386[0].get("locked") is True
+          and sorted((e["type"], e.get("t")) for e in _in386)
+          == [("link", 2000), ("separator", 3000)],
+          str([(e["type"], e.get("t")) for e in _in386]))
+finally:
+    for _e386 in _fd386:
+        _e386["locked"] = False
+        br.remove_bookmark(_e386["id"])
+    br.save_bookmarks()
+
 check("the suite's own window stayed on the open-window list",
       br in B.WINDOWS)
 

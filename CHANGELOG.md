@@ -1,5 +1,10 @@
 # Changelog
 
+## Two months, round 52: bookmarks and downloads fourth look (141st pass, fix 386)
+
+- A deleted bookmark's offline copy (and its row) is removed once the Undo window is over; it stayed on disk for good.
+- Restoring the browser's own JSON bookmark backup brings back separators, the dates entries were added and folder locks.
+
 ## Two months, round 51: tabs and history fourth look (140th pass, fix 385)
 
 - Reopening a closed tab no longer writes every page of its Back trail into the history again as a visit made now.
