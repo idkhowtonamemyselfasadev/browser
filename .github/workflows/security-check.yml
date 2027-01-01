@@ -1,0 +1,61 @@
+# The scheduled security check the README describes: how old is the
+# engine, is there something newer to install, do the browser's own
+# checks still pass. It files one issue when there is something to act
+# on and stays quiet otherwise; the full report is always on the run's
+# summary page.
+name: Security check
+
+on:
+  schedule:
+    - cron: "17 6 1 * *"        # the first of every month, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write                 # manage_issue.py keeps its one issue
+
+# two runs at once could each open an issue
+concurrency:
+  group: security-check
+
+jobs:
+  security-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/webengine
+
+      # a failing check must not stop the job here: it belongs in the
+      # report and in the issue
+      - name: The browser's own security checks
+        continue-on-error: true
+        run: |
+          python .github/scripts/invariant_checks.py \
+            --json "$RUNNER_TEMP/invariants.json"
+
+      - name: Report
+        run: |
+          python .github/scripts/security_report.py \
+            --invariants "$RUNNER_TEMP/invariants.json" \
+            --out "$RUNNER_TEMP/report.md" \
+            --json "$RUNNER_TEMP/findings.json"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python .github/scripts/manage_issue.py \
+            --findings "$RUNNER_TEMP/findings.json" \
+            --report "$RUNNER_TEMP/report.md"
+
+      # the report cannot tell "the checks crashed before writing
+      # anything" from "nobody ran them", so that has to go red here
+      - name: The checks really ran, live pages included
+        if: always()
+        run: jq -e '.engine == true' "$RUNNER_TEMP/invariants.json"

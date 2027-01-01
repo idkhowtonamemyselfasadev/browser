@@ -1,0 +1,35 @@
+# Runs the browser's own security checks on every pull request, so a
+# change that breaks one shows a red cross before it is merged.
+name: Pull request checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/webengine
+
+      - name: The browser's own security checks
+        run: |
+          python .github/scripts/invariant_checks.py \
+            --json "$RUNNER_TEMP/invariants.json"
+
+      # without a working engine the live-page checks skip themselves
+      # and still count as passed; that must not look green
+      - name: The live-page checks were not skipped
+        run: jq -e '.engine == true' "$RUNNER_TEMP/invariants.json"
