@@ -1,0 +1,21 @@
+# Maintainer: Browser <noreply@users.noreply.github.com>
+pkgname=homebrowser
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Minimal island-styled web browser"
+arch=('any')
+url="https://github.com/idkhowtonamemyselfasadev/browser"
+license=('GPL-3.0-only')
+depends=('python' 'python-pyqt6-webengine')
+provides=('browser')
+conflicts=('browser')
+replaces=('browser')
+source=("@SITE_URL@/arch/browser-${pkgver}.tar")
+sha256sums=('@SHA256@')
+
+package() {
+  cp -a "$srcdir/browser-$pkgver/." "$pkgdir/"
+  python -m compileall -q -s "$pkgdir" "$pkgdir/usr/share/browser"
+  install -Dm644 "$pkgdir/usr/share/browser/LICENSE" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -4,6 +4,19 @@
 
 - When Google answers a sign-in with "This browser or app may not be secure", the browser now says so and offers to open the same page in another installed browser, once or always. "Always" is the existing switch "Open some sites in another browser". Nothing is offered in a private tab.
 
+## Quality of life: self-reloading tabs, last tab, F3, timers in the address bar
+
+- A tab can reload itself, every 10 seconds to every 30 minutes (right-click the tab or the reload button). It waits while text is being typed or a video plays, keeps the place on the page, does not send a form a second time, writes no extra history, and ends when the tab goes to another site.
+- Alt+Q goes back to the last tab, and again to return.
+- F3 or Ctrl+G and Shift+F3 step through the matches from anywhere on the page, and bring a closed find bar back with the last search.
+- `timer 10m tea` in the address bar offers a timer. A timer now goes off on the second instead of up to twenty seconds late.
+- Reload every tab is in the command palette.
+
+## Engine update: PyQt6 6.12.2, PyQt6-WebEngine 6.140.1
+
+- The start page, Settings and the other seven pages of the browser's own work on the new engine: it no longer lets them load the script that connects them to the browser, so none of them could read or save anything. The browser hands it to them itself now; the older engine keeps working.
+- The security checks open all nine pages and make sure each one reaches the browser; they passed while every one of them was cut off.
+
 ## Two months, round 52: bookmarks and downloads fourth look (141st pass, fix 386)
 
 - A deleted bookmark's offline copy (and its row) is removed once the Undo window is over; it stayed on disk for good.

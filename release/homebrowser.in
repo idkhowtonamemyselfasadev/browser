@@ -1,0 +1,4 @@
+#!/bin/sh
+# the distribution's own Python: the engine is installed for that one, and
+# a python3 from pyenv or /usr/local would not find it
+exec /usr/bin/python3 /usr/share/browser/launch.py "$@"
