@@ -1,26 +1,21 @@
 # Maintainer: Browser <noreply@users.noreply.github.com>
 pkgname=homebrowser
-pkgver=1.0.93
+pkgver=1.0.94
 pkgrel=1
 pkgdesc="Minimal island-styled web browser"
 arch=('any')
 url="https://github.com/idkhowtonamemyselfasadev/browser"
-license=('MIT')
+license=('GPL-3.0-only')
 depends=('python' 'python-pyqt6-webengine')
 provides=('browser')
 conflicts=('browser')
 replaces=('browser')
 source=("https://idkhowtonamemyselfasadev.github.io/browser/arch/browser-${pkgver}.tar")
-sha256sums=('25691bb6dfaba50109566815e09f026d3de952e9ed4b3312a6d41558893ba469')
+sha256sums=('8b3840de96f92dc29bdeb963116b4ca24ebc8109f6ae2b7673d117d3a4aa543b')
 
 package() {
-  install -d "$pkgdir/usr/share/browser"
-  cp -a "$srcdir/browser-$pkgver/." "$pkgdir/usr/share/browser/"
-  install -Dm755 /dev/stdin "$pkgdir/usr/bin/homebrowser" <<'SH'
-#!/bin/sh
-exec python3 /usr/share/browser/browser.py "$@"
-SH
-  install -Dm644 "$pkgdir/usr/share/browser/browser.desktop" "$pkgdir/usr/share/applications/browser.desktop"
-  install -Dm644 "$pkgdir/usr/share/browser/icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/browser.svg"
-  rm -f "$pkgdir/usr/share/browser/browser.desktop"
+  cp -a "$srcdir/browser-$pkgver/." "$pkgdir/"
+  python -m compileall -q -s "$pkgdir" "$pkgdir/usr/share/browser"
+  install -Dm644 "$pkgdir/usr/share/browser/LICENSE" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
