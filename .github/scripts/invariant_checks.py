@@ -379,6 +379,45 @@ def live_bridge_isolation(browser):
             "the bridge" % seen["objects"])
 
 
+@check("every page of the browser's own really gets its bridge, and a site "
+       "visited after one does not get the library")
+def own_pages_get_the_bridge(browser):
+    # A transport alone is not a bridge: Qt WebEngine 6.140 stopped
+    # serving qrc:///qtwebchannel/qwebchannel.js to these pages, the
+    # transport was still there, and everything above passed while
+    # Settings could not read or save a thing.
+    view, page = web_view(browser)
+    for name in B.OWN_PAGES:
+        load(view, QUrl.fromLocalFile(str(B.APP_DIR / name)))
+        assert js(page, "typeof QWebChannel", B.MAIN_WORLD_ID) \
+            == "function", "%s has no QWebChannel" % name
+        js(page, """
+           window.__objs = null;
+           new QWebChannel(qt.webChannelTransport, function (ch) {
+             window.__objs = Object.keys(ch.objects);
+           });""", B.MAIN_WORLD_ID)
+        objs = None
+        for _ in range(100):
+            QTest.qWait(50)
+            objs = js(page, "window.__objs", B.MAIN_WORLD_ID)
+            if objs:
+                break
+        assert objs == ["bridge"], "%s reaches %s" % (name, objs)
+    plain = SCRATCH / "not-ours.html"
+    plain.write_text("<!doctype html><title>x</title><p>hello")
+    load(view, QUrl.fromLocalFile(str(plain)))
+    assert page._channel_kind == "pw"
+    assert js(page, "typeof QWebChannel", B.MAIN_WORLD_ID) == "undefined", \
+        "a page that is not ours was handed the channel library"
+    # and should the engine run a leftover of it there anyway (it does,
+    # now and then, in the first document after one of ours), it has to
+    # notice where it is and define nothing
+    assert js(page, B._own_page_channel_source()
+              + "\n'QWebChannel' in window", B.MAIN_WORLD_ID) is False, \
+        "the library defines itself in a page that is not ours"
+    return "%d pages" % len(B.OWN_PAGES)
+
+
 # ------------------------------------------------------ 2. the page key
 KEYED_ARGS = {"dl_id": 7, "bid": 11, "parent": 0, "index": 0, "title": "t",
               "url": "https://example.com/", "name": "file",
