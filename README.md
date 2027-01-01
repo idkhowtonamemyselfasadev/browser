@@ -166,6 +166,11 @@ forward rather than opening a second one.
   every address in the clipboard, bookmark every tab into one folder, sort the tabs by
   site or title, group or close every tab of this site, close the others / to the
   right / to the left / the duplicates
+- **A tab that reloads itself** — right-click the tab or the reload button, *Reload this
+  tab automatically*, every 10 seconds to every 30 minutes. It waits while you are typing
+  in the page or a video is playing, keeps your place, never sends a form twice, and ends
+  when the tab goes to another site
+- **Back to the last tab** (`Alt+Q`) — and again to return, whatever order `Ctrl+Tab` uses
 - **A call indicator** — a tab using the microphone or camera is flagged, so it is clear
   which one is listening
 - **A resource monitor** (`Ctrl+Shift+Esc`) — memory and processor use, per tab
@@ -179,6 +184,8 @@ forward rather than opening a second one.
 - **Calculation and conversion** — `12*64+3`, `5 in to mm`, `200 c to f`, `4 gib to mb`,
   `time in tokyo`, `kw`, `days until 24.12.`, `#ff8800`. All worked out on this
   machine, with nothing sent anywhere; Enter copies the result
+- **Timers** — `timer 10m tea`, `timer 1h30`, `wecker 5 min`: pick the row that appears,
+  and the browser says when it is up
 - **Search keywords** — `yt cats`, `mr sodium`, `gh repo`, `amz ssd`, `w term`; custom
   ones are defined in Settings as any URL containing `%s`
 - **Local suggestions** — an open tab (Enter switches to it), a bookmark, or a page from
@@ -310,6 +317,8 @@ and `Ctrl+/` shows the complete list on a page.
 | Key | Action |
 |-----|--------|
 | `Ctrl+Shift+D` | Duplicate tab |
+| `Alt+Q` | Back to the last tab, and again to return |
+| `F3` / `Ctrl+G` / `Shift+F3` | Next / next / previous match of the last search |
 | `Ctrl+Shift+Esc` | What the tabs are costing |
 | `Ctrl+Alt+U` | Your own CSS for this site |
 | `Ctrl+Alt+J` | Minecraft server status |
