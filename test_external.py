@@ -16,7 +16,8 @@ This drives the whole decision:
   * when the configured browser is not installed the navigation loads
     in-app after a short line, rather than vanishing into a blank tab;
   * a tab opened only to carry a handed-off navigation is closed rather
-    than left blank — but never the last tab.
+    than left blank — but never the last tab;
+  * when Google has refused a sign-in, another browser is offered.
 
 The launch itself goes through Browser._launch_external, the single seam
 (like the updater's _lib_run), replaced here so no real browser is
@@ -271,6 +272,79 @@ if win._tab_never_committed(only):
           win.tabs.count())
 else:
     check("the last tab is never closed (n/a: not blank)", True)
+
+
+print("\n(15) Google refuses a sign-in: another browser is offered")
+from PyQt6.QtWidgets import QToolButton  # noqa: E402
+REFUSED = ("https://accounts.google.com/v3/signin/rejected?rrk=46"
+           "&continue=https%3A%2F%2Fmail.google.com%2Fmail%2Fu%2F0%2F%3Fa%3D1%26b%3D2")
+for label, address, want in (
+        ("the refusal leads to where he was going", REFUSED,
+         "https://mail.google.com/mail/u/0/?a=1&b=2"),
+        ("the older address counts too",
+         "https://accounts.google.com/signin/rejected",
+         "https://accounts.google.com/"),
+        ("a continue= outside Google is not followed",
+         "https://accounts.google.com/v3/signin/rejected?continue="
+         "https%3A%2F%2Fnotgoogle.com%2F", "https://accounts.google.com/"),
+        ("nor one dressed up as Google",
+         "https://accounts.google.com/v3/signin/rejected?continue="
+         "https%3A%2F%2Fgoogle.com%40evil.example%2F",
+         "https://accounts.google.com/"),
+        ("the sign-in form itself is not a refusal",
+         "https://accounts.google.com/v3/signin/identifier", ""),
+        ("nor is the same path on another site",
+         "https://accounts.google.com.evil.example/v3/signin/rejected", ""),
+        ("nor over plain http",
+         "http://accounts.google.com/v3/signin/rejected", "")):
+    got = B.google_refusal(QUrl(address))
+    check(label, got == want, got)
+
+view = win.tabs.widget(0)
+have = {"firefox"}
+win._external_which = lambda cmd: ("/usr/bin/" + cmd) if cmd in have else None
+
+
+def button(name):
+    return (win._toast.findChild(QToolButton, name)
+            if win._toast is not None else None)
+
+
+win.config["externalHandoff"] = False
+win.config["externalBrowser"] = "firefox"
+calls.clear()
+win._url_changed(view, QUrl(REFUSED))
+check("the offer is on screen", button("googleRefusedOpen") is not None)
+check("nothing is launched until he says so", calls == [], calls)
+button("googleRefusedOpen").click()
+check("the button opens the same page there",
+      calls == [("firefox", "https://mail.google.com/mail/u/0/?a=1&b=2")],
+      calls)
+check("...once: the setting stays off",
+      win.config["externalHandoff"] is False)
+win._url_changed(view, QUrl(REFUSED))
+win._url_changed(view, QUrl("https://accounts.google.com/"))
+check("leaving the refusal takes the offer away", win._toast is None)
+have = {"google-chrome"}
+win.config["externalSites"] = []
+win._url_changed(view, QUrl(REFUSED))
+button("googleRefusedAlways").click()
+check("'always' switches the setting on, with a browser that is there",
+      win.config["externalHandoff"] is True
+      and win.config["externalBrowser"] == "google-chrome"
+      and win._external_host_match("accounts.google.com"),
+      (win.config["externalBrowser"], win.config["externalSites"]))
+have = set()
+win._url_changed(view, QUrl(REFUSED))
+check("no other browser: the reason, and no button",
+      win._toast is not None and button("googleRefusedOpen") is None)
+win._hide_toast()
+have = {"firefox"}
+view.private = True
+win._url_changed(view, QUrl(REFUSED))
+check("a private tab is not offered a browser that remembers",
+      win._toast is None)
+view.private = False
 
 
 print("\n%d checks failed" % len(fails))

@@ -1,5 +1,9 @@
 # Changelog
 
+## Google refuses a sign-in: a way on instead of a dead end
+
+- When Google answers a sign-in with "This browser or app may not be secure", the browser now says so and offers to open the same page in another installed browser, once or always. "Always" is the existing switch "Open some sites in another browser". Nothing is offered in a private tab.
+
 ## Two months, round 52: bookmarks and downloads fourth look (141st pass, fix 386)
 
 - A deleted bookmark's offline copy (and its row) is removed once the Undo window is over; it stayed on disk for good.
