@@ -12,7 +12,6 @@ printer on this network -- so those four are tested by what the browser
 says when the program is missing, plus (for the printer) the request it
 builds, against a stand-in in the harness.
 """
-import base64
 import json
 import os
 import shutil

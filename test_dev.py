@@ -8,7 +8,6 @@ the link checker, which is pointed at the harness.
 """
 import json
 import os
-import re
 import sys
 import time
 from pathlib import Path

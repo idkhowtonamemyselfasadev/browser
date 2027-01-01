@@ -18,13 +18,11 @@ answers "no bus" and nothing else happens. That is not an error: it is
 what a browser with no desktop around it should do.
 """
 
-import json
-
 try:
     from PyQt6.QtDBus import (QDBusConnection, QDBusMessage,
                               QDBusAbstractAdaptor, QDBusArgument,
                               QDBusObjectPath)
-    from PyQt6.QtCore import (QObject, pyqtSlot, pyqtProperty, QVariant,
+    from PyQt6.QtCore import (QObject, pyqtSlot, pyqtProperty,
                               pyqtClassInfo, QMetaType, Qt)
     HAVE_DBUS = True
 except ImportError:  # pragma: no cover - Qt built without QtDBus

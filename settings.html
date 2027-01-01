@@ -4002,7 +4002,7 @@
     setVal("layoutkeys", s.layoutKeys !== false);
     setVal("mrutabs", s.mruTabs);
     setVal("vimkeys", s.vimKeys);
-    setVal("readlinekeys", s.readlineKeys !== false);
+    setVal("readlinekeys", !!s.readlineKeys);
     setVal("keepdrafts", s.keepDrafts !== false);
     setVal("externaleditor", s.externalEditor || "");
     setVal("boundscript", s.boundScript || "");

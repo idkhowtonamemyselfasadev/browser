@@ -1,5 +1,11 @@
 # Changelog
 
+## Workspaces and terminal keys have a way in, and the unused code is gone
+
+- Workspaces (a named set of tabs that is saved when you switch to another) are in the tab's right-click menu. They worked, and nothing opened them.
+- "Terminal keys in the address bar" works: Ctrl+W, Ctrl+U, Ctrl+A, Ctrl+E, Alt+B and Alt+F. The switch was shown as on and did nothing. It now starts off, because Ctrl+W in the bar would otherwise stop closing the tab.
+- Removed: 27 functions nothing could reach, the ten photo scripts behind old screenshots, and 38 pictures no page shows.
+
 ## Four switches that did nothing, and a test suite that means it
 
 - A certificate the engine turns down is put to you again, and "Accept self-signed certificates on localhost and the home network" works. Both hung on a method Qt 6 no longer calls, so every such page simply failed to load. Only the page itself is asked about, never a picture or a frame in it.

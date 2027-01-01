@@ -11,7 +11,6 @@ nothing, so this is not a hypothetical ordering.
 
 Never touches your own data: everything is under a scratch directory.
 """
-import json
 import os
 import shutil
 import sys

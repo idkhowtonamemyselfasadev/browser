@@ -16,7 +16,6 @@ this machine, and it is only read when he switches blocking on.
 """
 
 import ipaddress
-import re
 from urllib.parse import unquote_plus, urlsplit, urlunsplit
 
 from PyQt6.QtCore import QUrl

@@ -9,7 +9,6 @@ here."""
 import json
 import os
 import sys
-import time
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"

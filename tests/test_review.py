@@ -3646,14 +3646,14 @@ check("a site rule set for example.com can be switched off from docs.example.com
       str((_on_before, _after, _on_now)))
 
 # ===== batch 73: an unsaved on-by-default switch goes off in one click ===
-_rl_was = br.config.get("readlineKeys", "__absent__")
-br.config.pop("readlineKeys", None)
-_rl = br.set_flag("readlineKeys", default=True)
+_rl_was = br.config.get("altClickSave", "__absent__")
+br.config.pop("altClickSave", None)
+_rl = br.set_flag("altClickSave", default=True)
 if _rl_was == "__absent__":
-    br.config.pop("readlineKeys", None)
+    br.config.pop("altClickSave", None)
 else:
-    br.config["readlineKeys"] = _rl_was
-check("readline keys, on by default and never saved, go off in one click",
+    br.config["altClickSave"] = _rl_was
+check("a switch on by default and never saved goes off in one click",
       _rl is False, str(_rl))
 
 # ===== batch 74: one odd stored box name does not stop the others ========
@@ -10103,7 +10103,6 @@ check("media links keep only http and https rows",
       [r["title"] for r in _rows190] == ["a", "d"], str(_rows190))
 # ===== K0-K8: agent bridge reply, fill, find, groups, watch, tree, autoclick, history =====
 import agent_bridge as _AB191
-import inspect as _insp191
 _ab191 = _AB191.AgentBridge(br)
 # a second bridge counts its tab ids from 1 again, so a tab the suite's
 # earlier bridges numbered could answer to a new tab's id: start above
@@ -10228,7 +10227,6 @@ finally:
         br.config["bridgeSites"] = _sites191
 # ===== batch 192: split view theming, aero buttons, theme-this-site, media list, frames, undo, mp4
 import inspect as _insp192
-import os as _os192
 import theme_web as _tw192
 import page_guard as _pg192
 import capture as _cap192
@@ -10337,7 +10335,6 @@ check("a clip over the cap dedupes, stays pinned and is found by text",
       len(_desk193._clips) == 1 and _i193 == 0
       and _desk193._clips[0]["pinned"], str(len(_desk193._clips)))
 
-import inspect as _insp193
 import mpris as _mp193
 _svc193 = _mp193.Service.__new__(_mp193.Service)
 _svc193.status, _svc193.metadata, _svc193._announced = "Stopped", {}, None
@@ -10906,7 +10903,6 @@ _pc206 = B._sane_proxy_config({"activeProxy": "auto",
 check("206 a proxyAuto default that is not a name is dropped",
       "default" not in _pc206.get("proxyAuto", {}), str(_pc206))
 # ===== twenty-second pass, group 204: failures of captures, books, translation =====
-import os as _os204
 import zipfile as _zf204
 
 _flashes204 = []
@@ -11094,7 +11090,6 @@ finally:
     _sh204.rmtree(str(_dir204), ignore_errors=True)
 # ---- 205: failure paths in the notes drawer, the editor and workspaces ----
 import notes as _N205
-import os as _os205
 import inspect as _insp205
 
 _d205 = _Path(_tempfile.mkdtemp(dir=str(B.CONFIG_FILE.parent)))
@@ -11387,7 +11382,6 @@ finally:
     _w2_x209._closing_anyway = True
     _w2_x209.close()
 # ---- twenty-third pass: settings reach the open pages and every window (210) ----
-import inspect as _insp_x210
 _w2_x210 = br.new_window()
 _keys_x210 = ("ownRequestLog", "autoRetry", "keyGuard", "layoutKeys",
               "recordClicks", "cleanPaste", "twitchAds", "twitchPoints",
@@ -12604,7 +12598,6 @@ check("222 each agent download has its own result slot",
 # ===== thirtieth pass: the password vault (fix 223) =======================
 import csv as _csv223
 import io as _io223
-import inspect as _inspect223
 _TOTP223 = "JBSWY3DPEHPK3PXP"
 
 
@@ -19017,8 +19010,6 @@ finally:
         _close_if_open(_sv296)
 
 # ---- 297-299: what the page guard covers, root-dot hosts, one idea of "local" ----
-import subprocess as _sp299
-import shutil as _sh299
 
 # -- 299 pure Python: privacy.py, page_guard._host, is_local_address, site_rule_on
 check("299 matches() reads a root-dot host as the same site",
