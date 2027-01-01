@@ -1,6 +1,6 @@
 # Maintainer: Browser <noreply@users.noreply.github.com>
 pkgname=homebrowser
-pkgver=1.0.94
+pkgver=1.0.95
 pkgrel=1
 pkgdesc="Minimal island-styled web browser"
 arch=('any')
@@ -11,7 +11,7 @@ provides=('browser')
 conflicts=('browser')
 replaces=('browser')
 source=("https://idkhowtonamemyselfasadev.github.io/browser/arch/browser-${pkgver}.tar")
-sha256sums=('8b3840de96f92dc29bdeb963116b4ca24ebc8109f6ae2b7673d117d3a4aa543b')
+sha256sums=('9ea23653a106efb77a648e5931cd54c17033d8c40c2a8beb57a4068d73ae536f')
 
 package() {
   cp -a "$srcdir/browser-$pkgver/." "$pkgdir/"

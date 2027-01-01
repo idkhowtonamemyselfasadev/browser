@@ -1,24 +1,4 @@
 Package: homebrowser
-Version: 1.0.92
-Architecture: all
-Maintainer: Browser <noreply@users.noreply.github.com>
-Installed-Size: 5532
-Depends: python3, python3-pyqt6.qtwebengine
-Conflicts: browser
-Replaces: browser
-Provides: browser
-Filename: ./homebrowser_1.0.92_all.deb
-Size: 5642432
-MD5sum: c9184f182b95cbc48a9dfff902289876
-SHA1: c459750a38f62400c9b06483f65f3fd72b7eeec2
-SHA256: 1a10820279490b56b16da678f3759e84c428efe8192a671e38c96a2c85b38498
-Section: web
-Priority: optional
-Description: Minimal island-styled web browser
- A minimal, themeable web browser built on PyQt6 WebEngine. The Qt
- WebEngine dependency is resolved by apt.
-
-Package: homebrowser
 Version: 1.0.93
 Architecture: all
 Maintainer: Browser <noreply@users.noreply.github.com>
@@ -52,6 +32,26 @@ Size: 2522740
 MD5sum: bc312fec8186908bdcb597f883e6e624
 SHA1: 53e5894757ac3b23f1a0f4544ae6a90be445ea57
 SHA256: 17af41fcb96cb9f703d191d6864639cce59a1dd373946c99e60dbcbc33097c93
+Section: web
+Priority: optional
+Description: Minimal island-styled web browser
+ A minimal, themeable web browser built on PyQt6 WebEngine. The Qt
+ WebEngine dependency is resolved by apt.
+
+Package: homebrowser
+Version: 1.0.95
+Architecture: all
+Maintainer: Browser <noreply@users.noreply.github.com>
+Installed-Size: 6546
+Depends: python3, python3-pyqt6.qtwebengine (>= 6.8)
+Conflicts: browser
+Replaces: browser
+Provides: browser
+Filename: ./homebrowser_1.0.95_all.deb
+Size: 2522056
+MD5sum: 3b6b6183d9c4bca9777da9acf298b7f4
+SHA1: 93c366d556ec299cc6622f755900676750c3e6a4
+SHA256: 4a881a3f2d2dd3cd18c58ea656ac7f2f39799dd2e07a8497a59e936ded1710d0
 Section: web
 Priority: optional
 Description: Minimal island-styled web browser
