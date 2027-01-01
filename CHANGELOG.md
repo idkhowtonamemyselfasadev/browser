@@ -6,6 +6,7 @@
 - "Always open this site privately" opens the site in a private tab. It was saved and never applied.
 - "Say at startup when a privacy setting changed" says it, in the words Settings uses. Nothing ever asked.
 - A window closed within a second or two of opening no longer runs its start-up chores on a window that is gone.
+- The quick PDF and the timelapse say so when their folder cannot be used, instead of doing nothing.
 - The 13 test files that failed on a machine without a screen, a graphics card, Firefox or `xdg-open`, or as root, now give the same answer everywhere. New: `test_siterules.py`.
 
 ## Google refuses a sign-in: a way on instead of a dead end

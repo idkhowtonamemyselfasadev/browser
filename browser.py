@@ -63682,6 +63682,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         try:
             where.mkdir(parents=True, exist_ok=True)
         except OSError:
+            self.flash(self._ui_str("pdfFailed"))
             return ""
         try:
             host = view.url().host() or "page"
@@ -63927,17 +63928,18 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         except RuntimeError:
             return self.timelapse(False)
         try:
-            where.mkdir(parents=True, exist_ok=True)
-        except OSError:
-            return False
-        try:
             shot = capture.visible(view)
         except RuntimeError:
             return self.timelapse(False)
         if shot.isNull():
             return False
         path = where / time.strftime("%Y%m%d-%H%M%S.png")
-        if not shot.save(str(path), "PNG"):
+        try:
+            where.mkdir(parents=True, exist_ok=True)
+            kept = shot.save(str(path), "PNG")
+        except OSError:
+            kept = False
+        if not kept:
             # said once, not on every tick of a timelapse left running
             if not getattr(self, "_lapse_failing", False):
                 self._lapse_failing = True

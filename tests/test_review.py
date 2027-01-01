@@ -11076,7 +11076,7 @@ try:
     check("T11 a timelapse frame that could not be saved is not 'last' and is said once",
           _t1204 is False and _t2204 is False
           and _flashes204.count(_ui204("shotFailed")) == 1
-          and not any(_lro204.iterdir()),
+          and _lro204.is_file(),
           str((_t1204, _t2204, _flashes204)))
     br.close_tab(br.tabs.indexOf(_v204), ask=False)
 finally:
@@ -14058,6 +14058,9 @@ try:
         # which is exactly what the fix makes it
         _ended = (_first.state() == B.QProcess.ProcessState.NotRunning
                   or _first.waitForFinished(3000))
+        # a busy machine takes a moment to run the stand-in's first line
+        H.wait_for(lambda: any(f.suffix == ".wav" and f.stat().st_size
+                               for f in _dir246.iterdir()), 5000)
         _menu = br.record_menu(B.QMenu())
         _acts = [a for a in _menu.actions() if a.text() == _stop]
         if _acts:
