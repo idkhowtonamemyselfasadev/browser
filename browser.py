@@ -12765,6 +12765,24 @@ def _qwebchannel_source():
     return _QWC_SRC
 
 
+def _own_page_channel_source():
+    """The same library for the browser's own pages, and it looks where
+    it is before it defines anything.
+
+    Taking the script off the page again when the trust level flips is
+    not enough by itself: the engine now and then still ran it in the
+    first website document after one of ours. The check is made in the
+    document itself, and a site is left without so much as the name."""
+    # by file name and not by full path: a symlink or an umlaut on the way
+    # to the folder is spelled differently here and in location
+    return ("(function () {\n"
+            "if (window !== window.top || location.protocol !== 'file:' || "
+            + json.dumps(list(OWN_PAGES))
+            + ".indexOf(location.pathname.split('/').pop()) < 0) return;\n"
+            + _qwebchannel_source()
+            + "\nwindow.QWebChannel = QWebChannel;\n})();")
+
+
 #: Windows opens an os.open() descriptor in TEXT mode unless told
 #: otherwise, and its C runtime then writes every LF byte as CR LF -
 #: even through os.fdopen(fd, "wb"). That is how the key file, the
@@ -19659,10 +19677,37 @@ class WebPage(QWebEnginePage):
         # nothing may conclude "already right" while they disagree
         self._channel_kind = kind
         if kind == "full":
+            self._give_channel_library(True)
             self.setWebChannel(self._full_channel, MAIN_WORLD_ID)
         else:
+            self._give_channel_library(False)
             self.setWebChannel(self._pw_channel, PW_WORLD_ID)
         self.let_the_window_through(url)
+
+    def _give_channel_library(self, wanted):
+        """qwebchannel.js for our own pages, put there by us.
+
+        They ask for it with a <script src="qrc:///...">, and since
+        Qt WebEngine 6.140 the engine refuses that to a file:// page
+        whose profile has LocalContentCanAccessRemoteUrls on, which
+        every jar here has. QWebChannel was then undefined and every
+        page of ours came up without its bridge. On this page object
+        only, and only while it holds the full channel: a website is
+        never handed it in its own world."""
+        have = getattr(self, "_channel_library", None)
+        if wanted and have is None:
+            script = QWebEngineScript()
+            script.setName("browser-qwebchannel")
+            script.setSourceCode(_own_page_channel_source())
+            script.setInjectionPoint(
+                QWebEngineScript.InjectionPoint.DocumentCreation)
+            script.setWorldId(MAIN_WORLD_ID)
+            script.setRunsOnSubFrames(False)
+            self.scripts().insert(script)
+            self._channel_library = script
+        elif not wanted and have is not None:
+            self.scripts().remove(have)
+            self._channel_library = None
 
     def let_the_window_through(self, url=None):
         """Under the glass look the window itself is translucent, and

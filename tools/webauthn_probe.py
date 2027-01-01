@@ -5,19 +5,19 @@ Nothing in the browser is involved: this is a bare QWebEngineView with
 QWebEnginePage::webAuthUxRequested connected, pointed at a page that
 asks for a passkey. It exists because that signal is how a browser is
 supposed to be told "collect a PIN", "pick an account", "touch your
-key" — and on Qt 6.11.1 / PyQt6 6.11.0 it is never emitted at all. The
-class and every one of its methods are there in the bindings; nothing
-drives them. A request that needs any of that UI parks for ever, and
-the site's own timeout never fires either, so the page simply spins.
+key".
 
-That is why the browser has no passkey dialog: there is nothing to
-connect one to. A dialog that can never be shown would be worse than
-saying so.
+On Qt 6.11.1 / PyQt6 6.11.0 it was never emitted at all: a request
+that needed any of that UI parked for ever, and the site's own timeout
+never fired either, so the page simply spun. That is why the browser
+has no passkey dialog: there was nothing to connect one to.
 
-Run it again after a Qt update. If the line below ever reads anything
-other than 0, the dialog becomes worth building:
+With PyQt6 6.12.2 / PyQt6-WebEngine 6.140.1 it does arrive
+(2027-01-01, offscreen: one emission, state Discovery). Nothing in the
+browser answers it yet, so a passkey request still waits and the
+site's timeout still does not fire. Run it again after a Qt update:
 
-    webAuthUxRequested emissions: 0
+    webAuthUxRequested emissions: 1
 
 Nothing here touches your data: its own scratch profile, its own
 throwaway HTTP server on localhost, and it exits by itself.

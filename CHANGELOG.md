@@ -1,5 +1,10 @@
 # Changelog
 
+## Engine update: PyQt6 6.12.2, PyQt6-WebEngine 6.140.1
+
+- The start page, Settings and the other seven pages of the browser's own work on the new engine: it no longer lets them load the script that connects them to the browser, so none of them could read or save anything. The browser hands it to them itself now; the older engine keeps working.
+- The security checks open all nine pages and make sure each one reaches the browser; they passed while every one of them was cut off.
+
 ## Two months, round 52: bookmarks and downloads fourth look (141st pass, fix 386)
 
 - A deleted bookmark's offline copy (and its row) is removed once the Undo window is over; it stayed on disk for good.
