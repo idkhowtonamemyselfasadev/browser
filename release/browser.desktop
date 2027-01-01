@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Browser
+Comment=Minimal island-styled web browser
+Exec=homebrowser %u
+Terminal=false
+Categories=Network;WebBrowser;
+Icon=browser
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
