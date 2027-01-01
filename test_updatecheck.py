@@ -160,7 +160,7 @@ check("the count is still there, for the case where it means something",
 check("the pull is still --ff-only, never a plain pull",
       '"pull", "--ff-only"' in SRC and '"pull"]' not in SRC)
 check("a stranded copy is offered a replace, not a pull",
-      "_stranded" in SRC and "Replace it" in SRC)
+      "_stranded" in SRC and '"updReplace"' in SRC)
 # ...and the suites do not ask it at all. The question it asks git is
 # about the checkout, not about the code, so a tree with unpushed
 # commits used to raise a genuine toast three seconds into every

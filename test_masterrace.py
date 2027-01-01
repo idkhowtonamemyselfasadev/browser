@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import sys
+import time
 import tempfile
 from pathlib import Path
 
@@ -111,10 +112,10 @@ check("a job started before the lock delivers nothing", delivered == [],
 # and one started after it still works, or locking would break the browser
 after = []
 win.vault_job(lambda: "a fresh answer", after.append)
-for _ in range(200):
+until = time.monotonic() + 10
+while not after and time.monotonic() < until:
     app.processEvents()
-    if after:
-        break
+    time.sleep(0.005)
 check("a job started after the lock still delivers", after == ["a fresh answer"],
       after)
 

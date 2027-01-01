@@ -1,5 +1,13 @@
 # Changelog
 
+## A tidier window: shorter tab menu, and German all the way through
+
+- The tab's right-click menu has 16 entries instead of 33. What is used daily stays on top; the rest is under "More for this tab", "Tools for all tabs" and "Close more".
+- Tab groups, virtual browsers, the update notice, downloads, screen sharing, the proxy button and the plugin question were always in English. They follow the chosen language now.
+- "Not secure" in the address bar was dark on dark and could hardly be read.
+- The two broken white lines across the tab strip are gone.
+- A page opened in a new tab shows its address; the bar stayed empty while it had the keyboard.
+
 ## Workspaces and terminal keys have a way in, and the unused code is gone
 
 - Workspaces (a named set of tabs that is saved when you switch to another) are in the tab's right-click menu. They worked, and nothing opened them.
