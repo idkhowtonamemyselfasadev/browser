@@ -1,5 +1,13 @@
 # Changelog
 
+## Quality of life: self-reloading tabs, last tab, F3, timers in the address bar
+
+- A tab can reload itself, every 10 seconds to every 30 minutes (right-click the tab or the reload button). It waits while text is being typed or a video plays, keeps the place on the page, does not send a form a second time, writes no extra history, and ends when the tab goes to another site.
+- Alt+Q goes back to the last tab, and again to return.
+- F3 or Ctrl+G and Shift+F3 step through the matches from anywhere on the page, and bring a closed find bar back with the last search.
+- `timer 10m tea` in the address bar offers a timer. A timer now goes off on the second instead of up to twenty seconds late.
+- Reload every tab is in the command palette.
+
 ## Two months, round 52: bookmarks and downloads fourth look (141st pass, fix 386)
 
 - A deleted bookmark's offline copy (and its row) is removed once the Undo window is over; it stayed on disk for good.
