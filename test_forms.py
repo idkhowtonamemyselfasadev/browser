@@ -1150,13 +1150,16 @@ check("it goes into the box he is in", "@example.com" in val(form, "mail"),
 print("\n(37) spelling in both languages")
 check("the browser asks for more than one language",
       len(win.spell_languages()) >= 1, win.spell_languages())
-bdics = list(Path("/usr/share/hunspell-bdic").glob("*.bdic")) \
-    if Path("/usr/share/hunspell-bdic").exists() else []
-have = sorted(p.stem for p in bdics)
-check("this box has only an English dictionary installed",
-      have == ["en_US"], have)
-check("...so German underlining cannot be checked here, and is not"
-      " claimed", "de" not in have)
+was_spell = (win.config.get("spellCheck", False), win.config.get("spellLangs"))
+win.config["spellCheck"] = True
+win.set_spell_languages(["de", "en_US"])
+check("two languages at once reach the engine",
+      win.profile.spellCheckLanguages() == ["de", "en_US"],
+      win.profile.spellCheckLanguages())
+# which words are then underlined depends on the dictionaries the
+# machine has installed, so nothing is claimed about that here
+win.config["spellCheck"] = was_spell[0]
+win.set_spell_languages(was_spell[1])
 
 print("\n(38) the switches are in Settings")
 page_text = (HERE / "settings.html").read_text()

@@ -39,6 +39,7 @@ made its directory but not yet written to it is never raced.
 import atexit
 import os
 import shutil
+import stat
 import tempfile
 import time
 
@@ -115,3 +116,24 @@ def claim(prefix, parent=None):
                             dir=parent)
     atexit.register(lambda: shutil.rmtree(path, ignore_errors=True))
     return path
+
+
+def stand_ins(where, *names):
+    """Programs a suite needs on PATH but must never really start.
+
+    A check such as "the file goes to xdg-open" used to pass or fail on
+    whether the machine running it happened to have xdg-open. Each name
+    becomes a script that does nothing, in a folder at the front of
+    PATH, so the answer is the same on a desktop and on a bare server,
+    and no real program opens."""
+    folder = os.path.join(str(where), "stand-ins")
+    os.makedirs(folder, exist_ok=True)
+    for name in names:
+        path = os.path.join(folder, name)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\nexit 0\n")
+        os.chmod(path, stat.S_IRWXU)
+    parts = os.environ.get("PATH", "").split(os.pathsep)
+    if folder not in parts:
+        os.environ["PATH"] = os.pathsep.join([folder] + parts)
+    return folder

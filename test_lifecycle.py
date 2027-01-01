@@ -343,8 +343,31 @@ check("a toast after that answers False instead of taking the process "
       "down with it", answer is False, raised)
 check("...and raises nothing at all", raised is None, raised)
 
+# ---------------------------------------------------------------------
+print("\n(12) a window closed before its start-up chores are due")
+# the day/night theme, the reminders and the rest of what a start does a
+# second or two later ran on the deleted window
+from PyQt6.QtCore import QEventLoop, QTimer  # noqa: E402
+
+B.CONFIG_FILE.write_text(json.dumps({
+    "vaultPassword": True, "niceBackground": True, "preconnect": True,
+    "favDocked": True, "textLabels": True}))
+late = []
+keep_hook, sys.excepthook = sys.excepthook, lambda *e: late.append(e[1])
+brief = B.Browser()
+sip.delete(brief)
+loop = QEventLoop()
+QTimer.singleShot(3000, loop.quit)
+loop.exec()
+sys.excepthook = keep_hook
+check("none of them runs on the window that has gone", not late,
+      [str(e) for e in late])
+
 print("\n%d checks failed" % len(fails))
 if fails:
     for f in fails:
         print("  - " + f)
-sys.exit(1 if fails else 0)
+# the engine of a window deleted by hand hangs in the interpreter's own
+# teardown; the real program leaves through os._exit as well
+sys.stdout.flush()
+os._exit(1 if fails else 0)

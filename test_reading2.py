@@ -175,6 +175,7 @@ H.spin(300)
 check("the place is read out of the page",
       int(ask("readplace", long_view) or 0) > 1500,
       ask("readplace", long_view))
+H.spin(1600)      # a page that has only just loaded is not noted yet
 win.note_reading_place(long_view)
 H.spin(400)
 places = win.reading_places()

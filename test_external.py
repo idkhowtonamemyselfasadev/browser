@@ -29,7 +29,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from _boot import B  # noqa: E402
+from _boot import B, SCRATCH  # noqa: E402
+import tmpscratch  # noqa: E402
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 from PyQt6.QtCore import QUrl, QEventLoop, QTimer  # noqa: E402
 from PyQt6.QtWebEngineCore import QWebEnginePage  # noqa: E402
@@ -47,6 +48,8 @@ def check(name, cond, detail=""):
 
 app = QApplication.instance() or QApplication(sys.argv[:1])
 app.setApplicationName("browser-shot")
+# firefox is looked up on PATH before anything is launched
+tmpscratch.stand_ins(SCRATCH, "firefox")
 win = B.Browser()
 win.resize(1300, 900)
 win.show()
@@ -106,7 +109,7 @@ check("off -> nothing launched", calls == [], calls)
 
 print("\n(2) feature on + a listed host: launch firefox, take the nav")
 win.config["externalHandoff"] = True
-win.config["externalBrowser"] = "firefox"   # really on PATH here
+win.config["externalBrowser"] = "firefox"   # the stand-in on PATH
 calls.clear()
 r = win.maybe_open_external(GMAIL, NT.NavigationTypeTyped, None)
 check("returns True (caller will cancel the in-app load)", r is True, r)
@@ -189,7 +192,7 @@ print("\n(10) the browser is resolved on PATH before anything launches")
 # The guard that keeps a missing browser from blackholing the nav is
 # _external_which, checked BEFORE the launch (QProcess.startDetached on
 # Linux forks first and only fails in the child, so its return value
-# cannot be trusted to mean "found it"). firefox is really installed here.
+# cannot be trusted to mean "found it"). firefox is the stand-in above.
 check("firefox resolves on PATH", bool(win._external_which("firefox")),
       win._external_which("firefox"))
 check("a bogus command resolves to nothing",

@@ -188,9 +188,10 @@ check("the click on a tab is offered once, with the other tab settings",
 check("video and sound have a section instead of a corner of Browsing",
       section_of("Video and sound") == "Video and sound",
       section_of("Video and sound"))
-check("the keyboard shortcuts sit with the keys",
-      section_of("Keyboard shortcuts") == "Keys and the mouse",
-      section_of("Keyboard shortcuts"))
+keys_group = re.findall(r'<section data-group="keys"[^>]*>\s*<h2[^>]*>(.*?)</h2>',
+                        PAGE)
+check("the keyboard shortcuts sit with the keys, on a page of their own",
+      keys_group == ["Keys and the mouse", "Keyboard shortcuts"], keys_group)
 check("downloads are one section, not two",
       names.count("Downloads") == 1 and "More about downloads" not in names,
       [n for n in names if "ownload" in n])

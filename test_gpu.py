@@ -114,9 +114,11 @@ check("each knows its PCI slot",
 check("each has a name to show him",
       all(c["name"] and c["maker"] in c["name"] for c in cards),
       [c["name"] for c in cards])
-check("and this machine's own card is read the same way",
-      len(B.gpu_cards()) >= 1 and B.gpu_cards()[0]["slot"].startswith("0000:"),
+os.environ["BROWSER_DRM_ROOT"] = str(one)
+check("and the machine's own card is read the same way",
+      [c["slot"] for c in B.gpu_cards()] == ["0000:00:02.0"],
       [c["name"] for c in B.gpu_cards()])
+del os.environ["BROWSER_DRM_ROOT"]
 
 
 print("\n(2) what choosing one does to the environment")

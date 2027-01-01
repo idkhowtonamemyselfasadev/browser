@@ -113,7 +113,7 @@ for t in test_page.py test_newtab.py test_panes.py test_paneload.py \
          test_histrender.py test_histicon.py test_sidebar.py \
          test_daystep.py test_paintcontrast.py test_palette.py \
          test_sleep.py test_panecache.py test_barmargins.py \
-         test_httpsfallback.py test_bughunt.py; do
+         test_httpsfallback.py test_bughunt.py test_siterules.py; do
   [ -f "$t" ] || { skip "$t"; continue; }
   run "$t" "$t"
 done

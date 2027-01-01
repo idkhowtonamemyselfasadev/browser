@@ -82,8 +82,13 @@ def share(action):
 
 
 r = share("pick")
-check("picking a screen gives the page a live track",
-      isinstance(r, str) and r.startswith("ok:live"), r)
+if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+    check("picking a screen gives the page a live track",
+          isinstance(r, str) and r.startswith("ok:live"), r)
+else:
+    print("  skip picking a screen: there is no screen here to share "
+          "(run it in a desktop session, or under xvfb-run with a window "
+          "manager)")
 check("no permission card left waiting after the pick",
       not win._perm_queue, len(win._perm_queue))
 H.spin(800)

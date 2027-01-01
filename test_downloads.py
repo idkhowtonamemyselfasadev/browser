@@ -31,6 +31,8 @@ sys.path.insert(0, str(HERE / "tests"))
 
 import harness as H  # noqa: E402
 B = H.boot()
+# the openers this suite asks for, on any machine, and never the real ones
+H.tmpscratch.stand_ins(H.DATA, "xdg-open", "nautilus")
 from PyQt6.QtCore import QUrl, Qt  # noqa: E402
 from PyQt6.QtGui import QGuiApplication, QImage, QColor  # noqa: E402
 from PyQt6.QtWidgets import (QInputDialog, QMessageBox,  # noqa: E402

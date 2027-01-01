@@ -191,7 +191,9 @@ win.config["guardOff"] = {"fingerprint": ["127.0.0.1"]}
 win.refresh_guard_scripts()
 view2 = page("/a")
 check("a site he excused gets the real answer",
-      js(view2, "navigator.hardwareConcurrency") != 4,
+      js(view2, "navigator.hardwareConcurrency") == os.cpu_count()
+      and "native code" in str(js(
+          view2, "String(CanvasRenderingContext2D.prototype.getImageData)")),
       js(view2, "navigator.hardwareConcurrency"))
 win.config["guardOff"] = {}
 
@@ -561,7 +563,8 @@ win.config["privacySnapshot"] = []
 changed = win.privacy_changed_since()
 check("it knows what is newly on", "gpc" in changed["on"], changed)
 lines = win.check_privacy_at_start()
-check("and says so once", lines, lines)
+check("and says so once, in the words Settings uses",
+      lines and win._ui_str("guardGpc") in lines[0], lines)
 check("the list is written down for the next start",
       "gpc" in win.config["privacySnapshot"], win.config["privacySnapshot"])
 check("a second look has nothing to say",
@@ -571,6 +574,9 @@ win.config["guardBanners"] = True
 check("and nothing at all when he switched the summary off",
       win.check_privacy_at_start() == [])
 win.config["privacyCheck"] = True
+win.config.pop("privacySnapshot")
+check("the first start with nothing to compare with says nothing",
+      win.check_privacy_at_start() == [] and "privacySnapshot" in win.config)
 
 print("\n(23) the menu")
 menu = win.guard_menu()

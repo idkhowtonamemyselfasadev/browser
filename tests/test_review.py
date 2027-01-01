@@ -1935,10 +1935,14 @@ _env_flags = _mf(" ".join([
     "--enable-features=PlatformHEVCDecoderSupport",
     # no GPU in the child: on a box with one it span in an EGL error
     # loop until the memory cap killed the whole suite
-    "--disable-gpu"]))
+    "--disable-gpu",
+    # a renderer forked from the zygote can keep the zygote's command line
+    # (it does in a container), and then there are no switches to read
+    "--no-zygote"]))
 _res = _sp.run([B.sys.executable, str(_child_py),
                 "http://mapped-review.test:%d/twhome" % _port],
-               env=dict(_os.environ, QTWEBENGINE_CHROMIUM_FLAGS=_env_flags),
+               env=dict(_os.environ, QTWEBENGINE_CHROMIUM_FLAGS=_env_flags,
+                        QTWEBENGINE_DISABLE_SANDBOX="1"),
                capture_output=True, text=True, timeout=90)
 _line = ([l for l in _res.stdout.splitlines() if l.startswith("RESULT")]
          or [""])[0]
@@ -10938,21 +10942,20 @@ try:
     br.close_tab(br.tabs.indexOf(_v204), ask=False)
 
     # F7 / F10: a PDF that could not be written is not reported as saved
+    # a folder nobody can write to, root included: it is a plain file
     _ro204 = _dir204 / "ro"
-    _ro204.mkdir()
+    _ro204.write_text("")
     _real_dd204 = br.download_dir
     _v204 = br.new_tab(url=srv.url("/twhome"), switch=True)
     H.wait_for(lambda: "/twhome" in _v204.url().toString(), 8000)
     H.spin(300)
     del _flashes204[:]
-    _ro204.chmod(0o500)
     try:
         br.download_dir = lambda create=True: _ro204
         br.pdf_quick(view=_v204)
         H.wait_for(lambda: bool(_flashes204), 8000)
     finally:
         br.__dict__.pop("download_dir", None)
-        _ro204.chmod(0o700)
     check("F7 pdf_quick says it failed when the folder cannot be written",
           _ui204("pdfFailed") in _flashes204
           and _ui204("shotPdfQuick") not in " ".join(_flashes204),
@@ -10960,7 +10963,6 @@ try:
 
     del _flashes204[:]
     _real_fd204 = B.QFileDialog.getSaveFileName
-    _ro204.chmod(0o500)
     try:
         B.QFileDialog.getSaveFileName = staticmethod(
             lambda *a, **k: (str(_ro204 / "sel.pdf"), ""))
@@ -10969,7 +10971,6 @@ try:
         H.wait_for(lambda: bool(_flashes204), 8000)
     finally:
         B.QFileDialog.getSaveFileName = _real_fd204
-        _ro204.chmod(0o700)
     check("F10 print_selection says it failed when the PDF is not written",
           _ui204("pdfFailed") in _flashes204
           and _ui204("navPrinted") % "sel.pdf" not in _flashes204,
@@ -11059,8 +11060,7 @@ try:
     H.wait_for(lambda: "/twhome" in _v204.url().toString(), 8000)
     H.spin(300)
     _lro204 = _dir204 / "lapse-ro"
-    _lro204.mkdir()
-    _lro204.chmod(0o500)
+    _lro204.write_text("")       # a file, so no frame can be saved in it
     _was204 = [getattr(br, n, None) for n in
                ("_lapse_view", "_lapse_dir", "_lapse_last")]
     del _flashes204[:]
@@ -11071,13 +11071,12 @@ try:
         _t1204 = br._lapse_tick()
         _t2204 = br._lapse_tick()
     finally:
-        _lro204.chmod(0o700)
         br._lapse_view, br._lapse_dir, br._lapse_last = _was204
         br.__dict__.pop("_lapse_failing", None)
     check("T11 a timelapse frame that could not be saved is not 'last' and is said once",
           _t1204 is False and _t2204 is False
           and _flashes204.count(_ui204("shotFailed")) == 1
-          and not any(_lro204.iterdir()),
+          and _lro204.is_file(),
           str((_t1204, _t2204, _flashes204)))
     br.close_tab(br.tabs.indexOf(_v204), ask=False)
 finally:
@@ -14059,6 +14058,9 @@ try:
         # which is exactly what the fix makes it
         _ended = (_first.state() == B.QProcess.ProcessState.NotRunning
                   or _first.waitForFinished(3000))
+        # a busy machine takes a moment to run the stand-in's first line
+        H.wait_for(lambda: any(f.suffix == ".wav" and f.stat().st_size
+                               for f in _dir246.iterdir()), 5000)
         _menu = br.record_menu(B.QMenu())
         _acts = [a for a in _menu.actions() if a.text() == _stop]
         if _acts:
@@ -14929,7 +14931,10 @@ jsq(_v258, "document.activeElement && document.activeElement.blur()")
 _w258 = _v258.focusProxy() or _v258
 _w258.setFocus()
 H.spin(150)
-jsq(_v258, "window.__navTabStep = 0", B.APP_WORLD_ID)
+# the browser's own poll takes the step out of the page, so the step is
+# caught where it lands rather than raced for in the page
+_steps258 = []
+br._cycle = _steps258.append
 _QT258.keyClick(_w258, B.Qt.Key.Key_G)
 _QT258.keyPress(_w258, B.Qt.Key.Key_Shift)
 # the character itself: Key_T with Shift sends the text "t" (a gt), while
@@ -14937,11 +14942,10 @@ _QT258.keyPress(_w258, B.Qt.Key.Key_Shift)
 _QT258.keyClick(_w258, "T", B.Qt.KeyboardModifier.ShiftModifier)
 _QT258.keyRelease(_w258, B.Qt.Key.Key_Shift)
 # the keys reach the page's script a moment later, under load more so
-H.wait_for(lambda: jsq(_v258, "window.__navTabStep", B.APP_WORLD_ID) == -1,
-           3000)
-_step258 = jsq(_v258, "window.__navTabStep", B.APP_WORLD_ID)
+H.wait_for(lambda: bool(_steps258), 3000)
+del br._cycle
 check("256 gT: the Shift key's own keydown does not clear the pending g",
-      _step258 == -1, str(_step258))
+      _steps258 == [-1], str(_steps258))
 br.config["vimKeys"] = _vim_was258
 if _nav_was258 is None:
     br.config.pop("nav", None)

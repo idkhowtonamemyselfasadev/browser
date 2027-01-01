@@ -1528,7 +1528,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtWebEngineCore import (
     QWebEngineUrlRequestInterceptor,
-    QWebEngineDownloadRequest,
+    QWebEngineCertificateError, QWebEngineDownloadRequest,
     QWebEnginePermission, QWebEngineProfile, QWebEnginePage, QWebEngineScript,
     QWebEngineSettings, QWebEngineContextMenuRequest,
     QWebEngineWebAuthUxRequest,
@@ -19942,17 +19942,23 @@ class WebPage(QWebEnginePage):
             # still held when the navigation arrives, so this is the
             # one honest place to ask.
             # a site he gave a clean room: opened there, in a browser
-            # that keeps nothing, whichever way he went to it. The
-            # setting was saved and exported and never applied.
+            # that keeps nothing, whichever way he went to it. Or one he
+            # wants in a private tab every time. Both settings were
+            # saved and exported and never applied.
             if (nav_type in (NT.NavigationTypeTyped,
                              NT.NavigationTypeLinkClicked)
                     and not getattr(self._view, "private", False)
                     and not self.browser.session_is_throwaway(
                         getattr(self._view, "session", "main"))
-                    and self.browser.clean_room_for(url)):
-                def to_clean_room(u=url.toString(), view=self._view):
+                    and (self.browser.clean_room_for(url)
+                         or self.browser.wants_private(url))):
+                def move_over(u=url.toString(), view=self._view):
                     browser = self.browser
-                    browser.open_clean_room(u)
+                    if browser.clean_room_for(url):
+                        browser.open_clean_room(u)
+                    else:     # "Always open this site privately"
+                        browser.new_tab(url=u, private=True,
+                                        switch=view is browser.current())
                     try:      # a tab that never showed anything goes
                         if view is not None and not view.url().toString():
                             at = browser.tabs.indexOf(view)
@@ -19960,7 +19966,7 @@ class WebPage(QWebEnginePage):
                                 browser.close_tab(at, ask=False)
                     except RuntimeError:
                         pass
-                QTimer.singleShot(0, to_clean_room)
+                QTimer.singleShot(0, move_over)
                 return False
             # the start page's search box in a private tab: the form
             # carries the ordinary engine's address (the page cannot
@@ -20289,15 +20295,43 @@ class WebPage(QWebEnginePage):
             return list(waiting)
         return None
 
-    def certificateError(self, error):
-        """The engine hands the embedder a certificate it will not
-        accept. Asked, never assumed — see Browser.certificate_error,
-        which is where the question and the exception list live."""
+    def certificate_refused(self, error):
+        """The engine turned a certificate down. Asked, never assumed:
+        see Browser.certificate_error, which is where the question and
+        the exception list live.
+
+        A signal since Qt 6. This was a method called certificateError,
+        the Qt 5 way, which nothing calls any more, so the question
+        never came and the switch for his own network did nothing.
+
+        Only the page he is going to is worth a question. A picture or a
+        frame gets a yes if its certificate is one he already trusts and
+        a quiet no otherwise, and so does an address the browser itself
+        moved to https: the http one is still there to fall back to."""
+        view = self._view
         try:
-            return bool(self.browser.certificate_error(
-                error, private=bool(getattr(self._view, "private", False))))
-        except Exception:
-            return False
+            main = error.isMainFrame()
+        except AttributeError:          # older Qt does not say
+            main = error.url().host() == self.requestedUrl().host()
+        moved = QUrl(getattr(view, "_upgraded_to", "") or "")
+        ask = main and not (getattr(view, "_upgraded_from", "")
+                            and moved.host() == error.url().host())
+        private = bool(getattr(view, "private", False))
+        held = QWebEngineCertificateError(error)
+        held.defer()
+
+        def answer():
+            fine = False
+            try:
+                fine = not sip.isdeleted(self) and bool(
+                    self.browser.certificate_error(held, private=private,
+                                                   ask=ask))
+            finally:
+                if fine and not sip.isdeleted(self):
+                    held.acceptCertificate()
+                else:
+                    held.rejectCertificate()
+        QTimer.singleShot(0, answer)
 
     def restore_trust(self):
         """A navigation that turned out to be a download never brings a
@@ -20391,6 +20425,7 @@ class WebView(QWebEngineView):
         # every getDisplayMedia() call died on the spot with AbortError
         page.desktopMediaRequested.connect(self._desktop_media)
         page.proxyAuthenticationRequired.connect(self.browser._proxy_auth)
+        page.certificateError.connect(page.certificate_refused)
         # An http login box. Nothing was connected to this, so a server
         # panel or a router asking for a password simply failed to
         # load, with no dialog and no explanation.
@@ -26541,22 +26576,26 @@ class Browser(QMainWindow):
             self.watch_leaks(True)
         self.watch_freeze()
         if self.config.get("niceBackground", False):
-            QTimer.singleShot(2000, lambda: self.renice_background())
+            self._after(2000, lambda: self.renice_background())
         if self.config.get("preconnect", False):
-            QTimer.singleShot(1500, lambda: self.preconnect_frequent())
+            self._after(1500, lambda: self.preconnect_frequent())
         if self.config.get("cacheSize") or self.config.get("cacheMemoryOnly"):
             self.apply_cache_settings()
         self._starting = True
         QTimer.singleShot(0, lambda: setattr(self, "_starting", False))
         # the bookmarks he asked to be reminded of, once, now
-        QTimer.singleShot(2500, lambda: self.show_due_reminders())
+        self._after(2500, lambda: self.show_due_reminders())
+        # ...and the privacy switches that are not what they were at the
+        # last start. The setting for it was there and nothing asked
+        if share is None and not private:
+            self._after(3500, lambda: self.check_privacy_at_start())
         # Favourites beside the page, if that is how he left it
         if self.config.get("favDocked", False):
-            QTimer.singleShot(300, lambda: self.dock_favorites(True))
+            self._after(300, lambda: self.dock_favorites(True))
         # the toolbar words he asked for: the switch was only applied
         # when it was flipped or an appearance setting changed
         if self.config.get("textLabels", False):
-            QTimer.singleShot(300, lambda: self.apply_text_labels())
+            self._after(300, lambda: self.apply_text_labels())
         # what this start cost, for the small performance log: the
         # browser's start, once. A second or a private window measured
         # from the process start logged the age of the session as a start
@@ -26620,8 +26659,7 @@ class Browser(QMainWindow):
         # the media keys, if he switched them on: the switch read on
         # after a restart and no player was there for playerctl
         if share is None and self.config.get("mprisOn") and mpris is not None:
-            QTimer.singleShot(1500, lambda: self.media_keys(on=True,
-                                                            quiet=True))
+            self._after(1500, lambda: self.media_keys(on=True, quiet=True))
         if notes is not None:
             # his keys in every text field, and the tabs he put off
             self.refresh_snippet_script()
@@ -26637,6 +26675,17 @@ class Browser(QMainWindow):
                 and self.config.get("crashRecovery", True)
                 and not self.config.get("restoreTabs", True)):
             QTimer.singleShot(600, self._offer_crash_tabs)
+
+    def _after(self, ms, call):
+        """Call this once, `ms` from now, unless the window is gone by
+        then. QTimer.singleShot with a lambda still fires after a window
+        opened and closed again within that time has been deleted, and
+        the lambda then works on a dead object."""
+        timer = QTimer(self)
+        timer.setSingleShot(True)
+        timer.timeout.connect(call)
+        timer.timeout.connect(timer.deleteLater)
+        timer.start(ms)
 
     def _offer_crash_tabs(self):
         box = self.crash_recovery_dialog()
@@ -37876,8 +37925,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                 lambda: self.apply_theme_schedule(edge_only=True))
         if not timer.isActive():
             timer.start(60000)
-        QTimer.singleShot(1200,
-                          lambda: self.apply_theme_schedule(edge_only=True))
+        self._after(1200, lambda: self.apply_theme_schedule(edge_only=True))
 
     def _header_menu(self, index, where=None):
         group = self.tabs.widget(index).group_header
@@ -38829,6 +38877,9 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
     def check_privacy_at_start(self):
         """The optional summary: said once, at a start, and only when
         something is different or a list he asked for would not load."""
+        # the first start with this has nothing to compare with: every
+        # switch he has on would be news
+        first = "privacySnapshot" not in self.config
         changed = self.privacy_changed_since()
         self.config["privacySnapshot"] = self.privacy_summary()
         self.save_config(quiet=True)
@@ -38837,13 +38888,21 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             trouble.append(self._ui_str("privacyNoList"))
         if not self.config.get("privacyCheck", True):
             return []
+        if first:
+            changed = {"on": [], "off": []}
+
+        def named(keys):
+            """The switches as Settings calls them."""
+            return ", ".join(
+                self._ui_str(self.GUARD_KEY[key] if key in self.GUARD_KEY
+                             else "offlineAction" if key == "offline"
+                             else key + "Name") for key in keys)
         lines = []
         if changed["on"]:
-            lines.append(self._ui_str("privacyNowOn")
-                         % ", ".join(changed["on"]))
+            lines.append(self._ui_str("privacyNowOn") % named(changed["on"]))
         if changed["off"]:
             lines.append(self._ui_str("privacyNowOff")
-                         % ", ".join(changed["off"]))
+                         % named(changed["off"]))
         lines.extend(trouble)
         if lines:
             self.flash(" · ".join(lines), ms=6000)
@@ -39569,7 +39628,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             return True
         return False
 
-    def certificate_error(self, error, private=False):
+    def certificate_error(self, error, private=False, ask=True):
         """A certificate the engine will not accept.
 
         Asked, never assumed: the answer is this host's own certificate
@@ -39616,8 +39675,11 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         # ranges.
         if self.config.get("localhostCerts", False) \
                 and self.is_local_address(host):
-            self.flash(self._ui_str("devLocalCertAccepted") % host)
+            if ask:
+                self.flash(self._ui_str("devLocalCertAccepted") % host)
             return True
+        if not ask or self.locked_now():
+            return False
         answer = QMessageBox.question(
             self, self._ui_str("certErrorT") % host,
             literal(self._ui_str("certErrorB") % (host, text)))
@@ -63620,6 +63682,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         try:
             where.mkdir(parents=True, exist_ok=True)
         except OSError:
+            self.flash(self._ui_str("pdfFailed"))
             return ""
         try:
             host = view.url().host() or "page"
@@ -63865,17 +63928,18 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         except RuntimeError:
             return self.timelapse(False)
         try:
-            where.mkdir(parents=True, exist_ok=True)
-        except OSError:
-            return False
-        try:
             shot = capture.visible(view)
         except RuntimeError:
             return self.timelapse(False)
         if shot.isNull():
             return False
         path = where / time.strftime("%Y%m%d-%H%M%S.png")
-        if not shot.save(str(path), "PNG"):
+        try:
+            where.mkdir(parents=True, exist_ok=True)
+            kept = shot.save(str(path), "PNG")
+        except OSError:
+            kept = False
+        if not kept:
             # said once, not on every tick of a timelapse left running
             if not getattr(self, "_lapse_failing", False):
                 self._lapse_failing = True
