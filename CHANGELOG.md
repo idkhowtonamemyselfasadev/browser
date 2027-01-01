@@ -1,5 +1,13 @@
 # Changelog
 
+## Four switches that did nothing, and a test suite that means it
+
+- A certificate the engine turns down is put to you again, and "Accept self-signed certificates on localhost and the home network" works. Both hung on a method Qt 6 no longer calls, so every such page simply failed to load. Only the page itself is asked about, never a picture or a frame in it.
+- "Always open this site privately" opens the site in a private tab. It was saved and never applied.
+- "Say at startup when a privacy setting changed" says it, in the words Settings uses. Nothing ever asked.
+- A window closed within a second or two of opening no longer runs its start-up chores on a window that is gone.
+- The 13 test files that failed on a machine without a screen, a graphics card, Firefox or `xdg-open`, or as root, now give the same answer everywhere. New: `test_siterules.py`.
+
 ## Google refuses a sign-in: a way on instead of a dead end
 
 - When Google answers a sign-in with "This browser or app may not be secure", the browser now says so and offers to open the same page in another installed browser, once or always. "Always" is the existing switch "Open some sites in another browser". Nothing is offered in a private tab.

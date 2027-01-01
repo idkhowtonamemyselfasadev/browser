@@ -294,14 +294,15 @@ v = B.PasswordVault(d)
 v.add_item({"type": "login", "host": "kept.example", "username": "user",
             "password": "already-here"})
 before = len(v.items())
-(d / "passwords.json").chmod(0o400)
-d.chmod(0o500)                      # nothing new can be written here
+# the vault is written beside itself as passwords.json.new and moved into
+# place: a folder sitting on that name stops the write for everybody, where
+# taking away the write permission does not stop root
+(d / "passwords.json.new").mkdir()
 try:
     counts = v.import_csv("name,url,username,password\n"
                           "New,https://new.example/,user,pw\n")
 finally:
-    d.chmod(0o700)
-    (d / "passwords.json").chmod(0o600)
+    (d / "passwords.json.new").rmdir()
 check("it says nothing was imported", counts == (0, 0, 1), counts)
 check("and left no row behind in memory either",
       len(v.items()) == before, len(v.items()))

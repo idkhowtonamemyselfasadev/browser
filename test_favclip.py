@@ -122,11 +122,17 @@ def ink_reaches_edge(widget, rect=None, inset=0):
         side = inset + CORNER
         box = box.adjusted(side, inset, -side, -inset)
     box = box.intersected(QRect(0, 0, img.width(), img.height()))
+    def ink(pixel, back):
+        """Drawn, rather than the last faint shade of a smoothed edge: a
+        comma that ends inside its box fades out over the row below it."""
+        return any(abs((pixel >> shift & 255) - (back >> shift & 255)) > 24
+                   for shift in (0, 8, 16))
+
     lowest = None
     for y in range(box.top(), box.bottom() + 1):
         back = img.pixel(box.left(), y)
         for x in range(box.left(), box.right() + 1):
-            if img.pixel(x, y) != back:
+            if ink(img.pixel(x, y), back):
                 lowest = y
                 break
     return lowest is not None and lowest >= box.bottom()

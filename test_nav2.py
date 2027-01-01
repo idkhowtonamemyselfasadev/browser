@@ -22,6 +22,8 @@ sys.path.insert(0, str(HERE / "tests"))
 
 import harness as H  # noqa: E402
 B = H.boot()
+# the desktop's opener, on any machine, and never the real one
+H.tmpscratch.stand_ins(H.DATA, "xdg-open")
 import qr  # noqa: E402
 from PyQt6.QtCore import QUrl  # noqa: E402
 from PyQt6.QtGui import QColor, QImage  # noqa: E402
