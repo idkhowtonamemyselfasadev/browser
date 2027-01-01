@@ -1,5 +1,9 @@
 # Changelog
 
+## Google refuses a sign-in: a way on instead of a dead end
+
+- When Google answers a sign-in with "This browser or app may not be secure", the browser now says so and offers to open the same page in another installed browser, once or always. "Always" is the existing switch "Open some sites in another browser". Nothing is offered in a private tab.
+
 ## Quality of life: self-reloading tabs, last tab, F3, timers in the address bar
 
 - A tab can reload itself, every 10 seconds to every 30 minutes (right-click the tab or the reload button). It waits while text is being typed or a video plays, keeps the place on the page, does not send a form a second time, writes no extra history, and ends when the tab goes to another site.
