@@ -69,3 +69,6 @@ tools/theme-inspo/
 !theme-audit/check/
 theme-audit/check/*
 !theme-audit/check/rules_on_head.py
+
+# packages built by release/build.sh
+release/out/

@@ -52,6 +52,10 @@ cd browser
 `install.sh` installs PyQt6 WebEngine through your package manager (dnf, apt or pacman,
 with pip as a fallback) and registers a desktop entry with an icon.
 
+There are also packages for dnf, apt and Arch on the
+[install page](https://idkhowtonamemyselfasadev.github.io/browser/); how they are built and
+published is in [release/README.md](release/README.md).
+
 To run it without installing:
 
 ```sh
