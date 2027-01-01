@@ -49,7 +49,6 @@ is never touched.
 """
 import argparse
 import ast
-import re
 import sys
 from pathlib import Path
 

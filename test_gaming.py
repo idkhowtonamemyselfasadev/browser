@@ -9,7 +9,6 @@ whatever the code does."""
 import json
 import os
 import socket
-import struct
 import sys
 import threading
 from pathlib import Path

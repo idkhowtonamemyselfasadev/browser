@@ -4,10 +4,15 @@ Never touches your real data: every file path the browser uses is
 redirected into a scratch directory and the app name is changed so the
 QtWebEngine profiles cannot collide with the running browser.
 """
-import atexit, os, sys, json, shutil, threading, functools, http.server, socketserver
-import time
+import atexit
+import os
+import sys
+import json
+import shutil
+import threading
+import http.server
+import socketserver
 
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                 # the browser itself

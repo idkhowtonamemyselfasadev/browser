@@ -11,12 +11,10 @@ Never touched by these tests: the real vault. Every path is redirected
 into a scratch directory and the app name is changed so the
 QtWebEngine profiles cannot collide with the browser you are running.
 """
-import json
 import os
 import shutil
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 SCRATCH = Path(tempfile.mkdtemp(prefix="mastertest-"))

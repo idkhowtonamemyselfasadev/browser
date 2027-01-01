@@ -23,7 +23,6 @@ Offscreen, against scratch data. Your own config is never touched.
 import json
 import os
 import sys
-import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

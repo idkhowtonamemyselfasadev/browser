@@ -11,7 +11,6 @@ import json
 import os
 import stat
 import sys
-import time
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -219,6 +218,28 @@ check("Ctrl+K kills to the end",
       win.readline_key("killend") is True)
 check("a key that is not one of them is refused",
       win.readline_key("explode") is False)
+# the keys themselves, pressed in the bar
+from PyQt6.QtTest import QTest  # noqa: E402
+Ctrl = B.Qt.KeyboardModifier.ControlModifier
+open_tabs = win.tabs.count()
+win.activateWindow()
+win.urlbar.setFocus()
+win.urlbar.setText("one two three")
+win.config["readlineKeys"] = False
+QTest.keyClick(win.urlbar, B.Qt.Key.Key_A, Ctrl)
+check("switched off, Ctrl+A selects the line as everywhere else",
+      win.urlbar.selectedText() == "one two three", win.urlbar.selectedText())
+win.config["readlineKeys"] = True
+win.urlbar.deselect()
+win.urlbar.setCursorPosition(len("one two three"))
+QTest.keyClick(win.urlbar, B.Qt.Key.Key_W, Ctrl)
+check("switched on, Ctrl+W takes a word and not the tab",
+      win.urlbar.text() == "one two " and win.tabs.count() == open_tabs,
+      (win.urlbar.text(), win.tabs.count(), open_tabs))
+QTest.keyClick(win.urlbar, B.Qt.Key.Key_A, Ctrl)
+check("...and Ctrl+A goes to the start", win.urlbar.cursorPosition() == 0
+      and not win.urlbar.selectedText())
+win.config["readlineKeys"] = False
 win.urlbar.setText("")
 
 print("\n(8) shortcuts that follow the key, not the letter")

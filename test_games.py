@@ -17,7 +17,6 @@ import json
 import os
 import shutil
 import sys
-import time
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -207,9 +206,10 @@ if M is None:
           win.mpris_status())
 else:
     check("mpris.py is beside the browser", B.HAVE_MPRIS is True)
-    check("it only needs PyQt and json",
-          "import json" in (HERE / "mpris.py").read_text()
-          and "pip" not in (HERE / "mpris.py").read_text())
+    needs = {line.split()[1].split(".")[0]
+             for line in (HERE / "mpris.py").read_text().splitlines()
+             if line.strip().startswith(("import ", "from "))}
+    check("it only needs PyQt", needs == {"PyQt6"}, needs)
     check("there is no session bus on this box", M.available() is False)
     state = win.mpris_status()
     check("the status says the module is there", state["module"] is True, state)

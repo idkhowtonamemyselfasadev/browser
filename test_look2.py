@@ -10,7 +10,6 @@ desktop's colour scheme is asked of Qt, not of a portal.
 """
 import json
 import os
-import re
 import sys
 import time
 from pathlib import Path

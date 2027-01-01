@@ -10,7 +10,6 @@ Measured rather than assumed, and said in the check where it matters:
 there is no qrencode on this box (so the QR code is drawn by qr.py),
 and only an English spellcheck dictionary is installed.
 """
-import base64
 import hashlib
 import json
 import os
