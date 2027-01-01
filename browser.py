@@ -6116,11 +6116,40 @@ GROUP_COLORS = [
     ("Orange", "#fab387"), ("Gray", "#6c7086"),
 ]
 
+#: the same colours by the names in UI_STRINGS
+GROUP_COLOR_WORDS = {"Blue": "colBlue", "Pink": "colPink",
+                     "Green": "colGreen", "Yellow": "colYellow",
+                     "Purple": "colPurple", "Teal": "colTeal",
+                     "Orange": "colOrange", "Gray": "colGrey"}
+
+
+def _str(key):
+    """One UI string for a widget that holds no window of its own."""
+    return WINDOWS[0]._ui_str(key) if WINDOWS else UI_STRINGS["en"][key]
+
+
 # UI translations for the browser's own pages (start, settings,
 # history). Languages not listed fall back to English — websites and
 # Google still follow the chosen language via Accept-Language.
 UI_STRINGS = {
-"en": {"settings":"Settings","search":"Search","searchEngine":"Search engine",
+"en": {"settings":"Settings",
+"grpNew":"New group","grpName":"Name of the group:","grpRename":"Rename group","grpKept":"Kept groups",
+"grpDelete":"Delete \u201c%s\u201d","grpAddNew":"Add tab to new group","grpAdd":"Add tab to group",
+"grpNewTab":"New tab in group","grpRemove":"Remove from group","grpColour":"Colour","grpUngroup":"Ungroup",
+"grpClose":"Close group","colBlue":"Blue","colPink":"Pink","colGreen":"Green","colYellow":"Yellow",
+"colPurple":"Purple","colTeal":"Teal","colOrange":"Orange","colGrey":"Grey","vbNew":"New virtual browser",
+"vbNewTip":"New virtual browser, with its own cookies and tabs","vbName":"Name:","vbRename":"Rename",
+"vbClose":"Close \u201c%s\u201d","dlAllTip":"All downloads","dlStarting":"Starting\u2026",
+"dlFailedWhy":"Failed: %s","shareNone":"Nothing here can be shared.","langSearch":"Search language\u2026",
+"updStranded":"This copy no longer matches the repository","updReady":"Update available",
+"updReplace":"Replace it","updNow":"Update now",
+"updReplaceTip":"Takes what is published, keeping this copy on a backup branch first. Nothing outside the browser's own folder is touched.",
+"updRunning":"Updating\u2026","proxyManage":"Manage profiles","proxyTip":"Proxy: %s",
+"proxyTipRules":"Proxy: %s, and rules for some sites","plugInstalled":"Plugin installed",
+"plugAdd":"Add plugin","plugAskT":"Install plugin?",
+"plugAskB":"%s wants to install the plugin \u201c%s\u201d.\n\nA plugin runs on every website you open. Only install plugins you trust.",
+"tabMore":"More for this tab","tabsTools":"Tools for all tabs","tabCloseMore":"Close more",
+"search":"Search","searchEngine":"Search engine",
 "appearance":"Appearance","whiteGoogle":"White Google",
 "whiteGoogleHint":"Off = pitch-black Google",
 "autoDarken":"Auto-darken light websites",
@@ -6276,7 +6305,25 @@ UI_STRINGS = {
 "startCountdowns":"Counting down","startRecent":"Just added","startRecentName":"Show the bookmarks you added last","startRecentHint":"A row on the start page with the newest bookmarks.",
 "histPicked":"%d picked","histForget":"Forget this page","histForgetSite":"Forget this site","histVisits":"%d visits","histPages":"Pages","histMost":"Most visited","histStats":"Statistics","histBySite":"Group by site","histHops":"Show hops","histExport":"Export","histDelRange":"Delete this range","histOpen":"Open","histOpenGroup":"Open as a group","histBookmark":"Bookmark","histCopy":"Copy","histDelete":"Delete","histNone":"Clear","histSite":"site","histAll":"All time","histHour":"Last hour","histWeek":"Last 7 days","histMonth":"Last 30 days","histEveryBrowser":"Every browser","histDeleted":"%d deleted","histUndo":"Undo","histPagesTotal":"%d pages","histDaysName":"Keep history for","histDaysHint":"Days. 0 = for ever. Older entries are deleted at the next start.","cleanTitlesName":"Tidy up page titles","cleanTitlesHint":"Takes the \u201c(3)\u201d and the \u201c- YouTube\u201d off what is written into the history.","bmTags":"Tags","bmTagsAsk":"Tags for this bookmark, separated by commas:","bmNote":"Note","bmNoteAsk":"A note of your own about this bookmark:","bmNick":"Nickname","bmNickAsk":"A short word that opens this bookmark from the address bar:","bmVisits":"Visited %d times, last on %s","bmRunlet":"Run this on the page","bmToBrowser":"Copy to another browser","bmOpenAllGroup":"Open all as a group","bmSort":"Sort this folder","bmSortName":"By name","bmSortAdded":"By when it was added","bmSortUsed":"By when it was last opened","bmSortVisits":"By how often it is opened","bmColour":"Folder colour","bmColourNone":"No colour","bmSeparator":"Add a separator line","bmLock":"Lock this folder","bmUnlock":"Unlock this folder","bmLocked":"That folder is locked.","bmExportFolder":"Export this folder","bmTools":"Bookmark tools","bmImport":"Import bookmarks","bmExport":"Export bookmarks","bmImported":"%d bookmarks imported \u2713","bmExported":"%d bookmarks written \u2713","bmDupes":"Merge %d duplicates","bmDupesT":"Merge the duplicates?","bmDupesB":"%d bookmarks point at a page another one already points at. The oldest of each is kept, with the tags and notes of the others.","bmDupesGone":"%d duplicates merged \u2713","bmUnused":"%d bookmarks you never open","bmUnusedT":"Delete the ones you never open?","bmUnusedB":"%d bookmarks have never been opened, or not in a year:\n\n%s","bmBackups":"Backups","bmNoBackups":"No backup yet.","bmBackupNow":"Make one now","bmBackedUp":"Written to %s","bmRestoreT":"Put this backup back?","bmRestoreB":"The bookmarks from %s replace the ones you have now. What you have now is backed up first.","bmRestored":"%d bookmarks restored \u2713","bmRestoreFailed":"That backup could not be read. Your bookmarks are unchanged.","bmByTag":"By tag","bmNoMatch":"Nothing with that tag.","bmMirrorNow":"Write the copy now","bmMirrorMerge":"Take what the copy has","bmMirrored":"Copied to %s","bmMerged":"%d bookmarks taken from the copy","bmCheckLinks":"Check the links (goes online)","bmCheckT":"Check every bookmark?","bmCheckB":"This asks %d servers whether their page is still there. Each of them learns that you still have it bookmarked. Nothing else is sent and no page is loaded.","bmChecking":"Asking %d servers\u2026","bmChecked":"%d still there, %d dead, %d moved","bmMovedT":"Update the moved ones?","bmMovedB":"%d bookmarks answered with a permanent redirect:\n\n%s","bmHttps":"Move old bookmarks to https (goes online)","bmHttpsT":"Try https for the old bookmarks?","bmHttpsB":"%d bookmarks are still on http://. This asks each site whether it answers on https:// and changes only the ones that do.","bmHttpsDone":"%d bookmarks moved to https \u2713","bmHttpsNone":"Every bookmark is already on https.","bmScrollName":"Bookmarks remember where you had read to","bmScrollHint":"Reopening one goes back to that place on the page.","bmBackupName":"A dated copy of the bookmarks every day","bmBackupHint":"Kept beside the bookmarks file; the last fourteen.","bmMirrorName":"Keep a copy of the bookmarks in","bmMirrorHint":"A folder of yours \u2014 a share, a stick, a synced directory. No account and no cloud.",
 "privateWindowTitle":"Private window \u2014 browser","overviewFilter":"Type to narrow the tabs down\u2026","tabHidden":"folded away","tabOpened":"Opened %s ago","tabLastSeen":"Last looked at %s ago","tabUnread":"%d unread","selMenu":"%d selected tabs","selClose":"Close them","selMute":"Mute them","selReload":"Reload them","selPin":"Pin them","selBookmark":"Bookmark them","selAside":"Set them aside","selGroup":"Put them in a group","selGroupAsk":"Name for the group:","tabPopOut":"Pop out as a small window","tabAsApp":"Open this site as an app","tabPip":"Picture-in-picture","tabPipOff":"This build of the engine has picture-in-picture switched off.","tabPipNone":"No video on this page.","winToNew":"Move tab to a new window","winGroupToNew":"Move this group to a new window","groupSave":"Keep this group and close it","winNew":"New window","winMerge":"Gather every window here","winMergePrivate":"A private window cannot gather the others \u2014 do it from an ordinary window","winMergeApp":"An app window cannot gather the others \u2014 do it from an ordinary window","dlAgainNo":"That file was made here, not downloaded \u2014 make it again from its page","groupNothingKept":"Nothing in this group can be kept (private tabs and start pages are not) \u2014 it stays open","bgTooLarge":"That image is too large, sorry \u2014 try a smaller one.","pressAgain":"Press again to confirm","clearedMsg":"Cleared \u2713","uiRadiusDefault":"default","countdownSkipped":"Saved, but %d lines were not understood","winMenu":"Windows","tabsAll":"Every tab","tabSetsMenu":"Saved sets of tabs","asideMenu":"Set aside","asidePut":"Put these tabs aside","tabsExport":"Export the open tabs","tabsImport":"Open a list of addresses","tabsExported":"%d tabs written","setOpen":"Open it","setReplace":"Open it instead of these tabs","setDelete":"Forget this set","setSave":"Save these tabs as a set","setSaveAsk":"Name for this set of tabs:","sessionSaved":"\u201c%s\u201d saved \u2014 %d tabs","snapMenu":"Earlier today","closeManyT":"Close this window?","closeManyB":"%d tabs are open in it. They all close.","crashBackT":"Bring tabs back","crashBackB":"The browser did not close properly last time. These tabs were open \u2014 untick what you do not want back.","tabWidthName":"How wide tabs are","tabWidthHint":"Shrinking is the usual way; fixed lets the strip scroll instead.","tabWidthShrink":"Share the room out","tabWidthFixed":"All the same width","tabWidthIcon":"Just the site icon","tabMinWidthName":"Narrowest a tab gets","tabMinWidthHint":"Below this the strip scrolls instead of shrinking further.","closeButtonsName":"Show the close cross","closeButtonsHint":"Which tabs carry a cross, so it is not hit by accident.","closeButtonsWide":"On tabs with room for it","closeButtonsAll":"On every tab","closeButtonsHover":"Under the mouse, and on this tab","closeButtonsActive":"Only on this tab","hideStripName":"Hide the tab strip with one tab","hideStripHint":"A single tab needs no strip \u2014 like an app window.","stripDoubleName":"Double-click on the empty strip","stripDoubleHint":"Beside the tabs, where there is nothing.","tabDoubleName":"Double-click on a tab","tabMiddleName":"Middle-click on a tab","mouseNothing":"Nothing","mouseNewTab":"New tab","mouseClose":"Close it","mousePin":"Pin it","mouseDuplicate":"Duplicate it","mouseMute":"Mute it","autoCollapseName":"Fold the other groups away","autoCollapseHint":"Switching into one group collapses the rest, keeping the strip short.","confirmCloseName":"Ask before closing this many tabs","confirmCloseHint":"0 = never ask. Closing a window with twenty tabs cannot be undone.","tabTintName":"Give each site its own tab colour","tabTintHint":"A faint wash taken from the site\u2019s own icon.","unreadBadgeName":"Show the unread count on tabs","unreadBadgeHint":"The number a page puts in its title, such as Discord\u2019s \u201c(3)\u201d.","childNextName":"Links open next to the tab they came from","childNextHint":"Off = at the end of the strip.","backClosesName":"Back closes a tab that came from a link","backClosesHint":"On a tab with nothing behind it, Back shuts it and returns to the tab that opened it.","closeDownloadTabsName":"Close tabs that only started a download","closeDownloadTabsHint":"The blank tab a download link leaves behind closes itself.","staleDaysName":"Close tabs not looked at for","staleDaysHint":"Days. 0 = never. They go on the recently-closed list, not away.","snapshotsName":"Keep snapshots of the open tabs","snapshotsHint":"Every few minutes, so an older set of tabs can be put back.","sessionSitesName":"Sites that always open in one virtual browser","sessionSitesHint":"One \u201cdomain = browser name\u201d a line.","groupRulesName":"Put new tabs into groups by address","groupRulesHint":"One \u201cMods = modrinth.com, curseforge.com\u201d a line.","crashRecoveryName":"Offer the last tabs back after a crash","crashRecoveryHint":"A list with a box beside each tab, rather than all of them or none.","actNewWindow":"New window","actPrivateWindow":"New private window","actOverview":"All tabs as pictures","actAllTabs":"List every tab","actWindowList":"List the windows","actMergeWindows":"Gather every window here","actTabToWindow":"Move this tab to a new window","actPopOut":"Pop this tab out","actSiteAsApp":"Open this site as an app","actSaveTabSet":"Save these tabs as a set","actSetAside":"Set these tabs aside","actBringBack":"Bring back what was set aside","actExportTabs":"Export the open tabs","actImportTabs":"Open a list of addresses","appEntryWritten":"%s is in your application menu now","appEntryFailed":"That desktop entry could not be written."},
-"de": {"settings":"Einstellungen","search":"Suche","searchEngine":"Suchmaschine",
+"de": {"settings":"Einstellungen",
+"grpNew":"Neue Gruppe","grpName":"Name der Gruppe:","grpRename":"Gruppe umbenennen",
+"grpKept":"Behaltene Gruppen","grpDelete":"\u201e%s\u201c l\u00f6schen","grpAddNew":"Tab in eine neue Gruppe",
+"grpAdd":"Tab in Gruppe","grpNewTab":"Neuer Tab in der Gruppe","grpRemove":"Aus der Gruppe nehmen",
+"grpColour":"Farbe","grpUngroup":"Gruppe aufl\u00f6sen","grpClose":"Gruppe schlie\u00dfen","colBlue":"Blau",
+"colPink":"Rosa","colGreen":"Gr\u00fcn","colYellow":"Gelb","colPurple":"Lila","colTeal":"T\u00fcrkis",
+"colOrange":"Orange","colGrey":"Grau","vbNew":"Neuer virtueller Browser",
+"vbNewTip":"Neuer virtueller Browser mit eigenen Cookies und Tabs","vbName":"Name:","vbRename":"Umbenennen",
+"vbClose":"\u201e%s\u201c schlie\u00dfen","dlAllTip":"Alle Downloads","dlStarting":"Startet \u2026",
+"dlFailedWhy":"Fehlgeschlagen: %s","shareNone":"Hier kann nichts geteilt werden.",
+"langSearch":"Sprache suchen \u2026","updStranded":"Diese Kopie passt nicht mehr zum Repository",
+"updReady":"Update verf\u00fcgbar","updReplace":"Ersetzen","updNow":"Jetzt aktualisieren",
+"updReplaceTip":"Nimmt die ver\u00f6ffentlichte Fassung und beh\u00e4lt diese Kopie vorher in einem Sicherungszweig. Au\u00dferhalb des Browser-Ordners wird nichts angefasst.",
+"updRunning":"Wird aktualisiert \u2026","proxyManage":"Profile verwalten","proxyTip":"Proxy: %s",
+"proxyTipRules":"Proxy: %s, dazu Regeln f\u00fcr einzelne Seiten","plugInstalled":"Plugin installiert",
+"plugAdd":"Plugin hinzuf\u00fcgen","plugAskT":"Plugin installieren?",
+"plugAskB":"%s m\u00f6chte das Plugin \u201e%s\u201c installieren.\n\nEin Plugin l\u00e4uft auf jeder Webseite, die du \u00f6ffnest. Installiere nur Plugins, denen du vertraust.",
+"tabMore":"Mehr f\u00fcr diesen Tab","tabsTools":"Werkzeuge für alle Tabs","tabCloseMore":"Mehr schlie\u00dfen",
+"search":"Suche","searchEngine":"Suchmaschine",
 "appearance":"Aussehen","whiteGoogle":"Wei\u00dfes Google",
 "whiteGoogleHint":"Aus = pechschwarzes Google",
 "autoDarken":"Helle Seiten abdunkeln",
@@ -6982,6 +7029,8 @@ QWidget#tabsidebar {
     background: #0a0a0d;
     border-right: 1px solid rgba(108, 112, 134, 60);
 }
+QLabel#securelbl, QLabel#uselbl { color: #f9e2af; font-size: 11px; }
+QLabel#securelbl[state="bad"] { color: #f38ba8; }
 QWidget#tabrail { background: transparent; }
 QScrollArea#railscroll { background: transparent; border: none; }
 QWidget#sidebarfoot {
@@ -11985,7 +12034,7 @@ class GroupMenu(QMenu):
             group = action.data() if action else None
             if group:
                 sub = QMenu(self)
-                delete = sub.addAction("Delete \u201c%s\u201d" % group)
+                delete = sub.addAction(_amp(_str("grpDelete") % group))
                 chosen = sub.exec(event.globalPosition().toPoint())
                 if chosen is delete:
                     self.browser.delete_group(group)
@@ -22635,9 +22684,9 @@ class DownloadWidget(QWidget):
             name, Qt.TextElideMode.ElideMiddle, 230), name)
         self.bar = QProgressBar()
         self.bar.setTextVisible(False)
-        self.info = QLabel("Starting…", objectName="dlinfo")
+        self.info = QLabel(_str("dlStarting"), objectName="dlinfo")
 
-        self.open_btn = QToolButton(text="Open")
+        self.open_btn = QToolButton(text=_str("setOpen"))
         self.open_btn.hide()
         self.open_btn.clicked.connect(lambda: QDesktopServices.openUrl(
             QUrl.fromLocalFile(self.req.downloadDirectory())))
@@ -22750,10 +22799,11 @@ class DownloadWidget(QWidget):
             self.open_btn.show()
         elif state == St.DownloadCancelled:
             self.bar.setRange(0, 1000)
-            self.info.setText("Cancelled")
+            self.info.setText(_str("dlCancelled"))
         elif state == St.DownloadInterrupted:
             self.bar.setRange(0, 1000)
-            self.info.setText("Failed: " + self.req.interruptReasonString())
+            self.info.setText(_str("dlFailedWhy")
+                              % self.req.interruptReasonString())
 
     def _cancel_or_dismiss(self):
         try:
@@ -22787,7 +22837,7 @@ class LocalFileWidget(QWidget):
         self.bar.setRange(0, 0)  # busy: rendering reports no progress
         self.info = QLabel(objectName="dlinfo")
 
-        self.open_btn = QToolButton(text="Open")
+        self.open_btn = QToolButton(text=_str("setOpen"))
         self.open_btn.hide()
         self.open_btn.clicked.connect(self._open)
         self.close_btn = QToolButton(text="\u2715")
@@ -24515,7 +24565,7 @@ class SharePicker(QWidget):
                 rows.addWidget(button)
                 self.choices += 1
         if not self.choices:
-            rows.addWidget(QLabel("Nothing here can be shared."))
+            rows.addWidget(QLabel(_str("shareNone")))
         rows.addStretch()
 
         scroll = QScrollArea()
@@ -24527,7 +24577,7 @@ class SharePicker(QWidget):
         foot = QHBoxLayout()
         foot.setSpacing(8)
         foot.addStretch()
-        cancel = QToolButton(text="Cancel", objectName="sharecancel")
+        cancel = QToolButton(text=_str("cancel"), objectName="sharecancel")
         cancel.clicked.connect(self.cancel)
         foot.addWidget(cancel)
         col.addLayout(foot)
@@ -26043,6 +26093,9 @@ class Browser(QMainWindow):
 
         self.tabs = TabWidget(self)
         self.tabs.setDocumentMode(True)
+        # document mode draws a base line behind the strip, in the
+        # style's own white: two broken lines across every dark theme
+        self.tabs.tabBar().setDrawBase(False)
         self.tabs.setMovable(True)
         self.tabs.tabBar().tabMoved.connect(self._tab_moved)
         self.tabs.setElideMode(Qt.TextElideMode.ElideRight)
@@ -26128,7 +26181,7 @@ class Browser(QMainWindow):
         self.dllay.setContentsMargins(10, 8, 10, 8)
         self.dllay.setSpacing(8)
         self._dlall = QToolButton(text="\u2913", objectName="dlall")
-        self._dlall.setToolTip("All downloads")
+        self._dlall.setToolTip(self._ui_str("dlAllTip"))
         self._dlall.clicked.connect(self.open_downloads)
         self.dllay.addWidget(self._dlall)
         self.dllay.addStretch()  # toasts land between button and stretch
@@ -27193,15 +27246,11 @@ class Browser(QMainWindow):
         # button cannot do.
         stranded = bool(getattr(self, "_stranded", False))
         self._toast_label = QLabel(
-            "This copy no longer matches the repository"
-            if stranded else "Update available")
-        update = QToolButton(text="Replace it" if stranded
-                             else "Update now")
+            self._ui_str("updStranded" if stranded else "updReady"))
+        update = QToolButton(
+            text=self._ui_str("updReplace" if stranded else "updNow"))
         if stranded:
-            update.setToolTip(
-                "Takes what is published, keeping this copy on a backup "
-                "branch first. Nothing outside the browser's own folder "
-                "is touched.")
+            update.setToolTip(self._ui_str("updReplaceTip"))
         close = QToolButton(text="\u2715", objectName="tabclose")
         lay.addWidget(self._toast_label)
         lay.addWidget(update)
@@ -27219,7 +27268,7 @@ class Browser(QMainWindow):
         update.clicked.connect(lambda: (
             self._toast_timer.stop(),
             update.hide(),
-            self._toast_label.setText("Updating\u2026"),
+            self._toast_label.setText(self._ui_str("updRunning")),
             self.bridge.runUpdate(),
         ))
 
@@ -27261,7 +27310,7 @@ class Browser(QMainWindow):
             return
         self._toast_label.setText(msg)
         if msg.startswith("Updated"):
-            restart = QToolButton(text="Restart now")
+            restart = QToolButton(text=self._ui_str("restartNow"))
             restart.clicked.connect(self.restart)
             self._toast.layout().insertWidget(1, restart)
             self._toast_timer.stop()  # stays until acted on or dismissed
@@ -28729,7 +28778,7 @@ class Browser(QMainWindow):
         current = self.config.get("translateLang", "de")
 
         search = QLineEdit(menu)
-        search.setPlaceholderText("Search language\u2026")
+        search.setPlaceholderText(self._ui_str("langSearch"))
         search.setStyleSheet(tint(
             "QLineEdit { background: #000000; color: #cdd6f4;"
             " border: 1px solid rgba(108, 112, 134, 110);"
@@ -28819,7 +28868,7 @@ class Browser(QMainWindow):
             b.installEventFilter(self)
             lay.addWidget(b)
         plus = QToolButton(text="+")
-        plus.setToolTip("New virtual browser (own cookies and tabs)")
+        plus.setToolTip(self._ui_str("vbNewTip"))
         plus.setStyleSheet(tint(
             "QToolButton { background: #0d0d12; color: #6c7086;"
             " border: 1px solid rgba(108, 112, 134, 60);"
@@ -28863,7 +28912,8 @@ class Browser(QMainWindow):
         while "Browser %d" % n in names:
             n += 1
         name, ok = QInputDialog.getText(
-            self, "New browser", "Name:", text="Browser %d" % n)
+            self, self._ui_str("vbNew"), self._ui_str("vbName"),
+            text="Browser %d" % n)
         name = name.strip()
         if not ok or not name:
             return
@@ -28932,8 +28982,8 @@ class Browser(QMainWindow):
     def _session_menu(self, button, sid):
         menu = QMenu(self)
         name = next((e["name"] for e in self.sessions if e["sid"] == sid), sid)
-        rename = menu.addAction("Rename\u2026")
-        close = menu.addAction("Close \u201c%s\u201d" % name)
+        rename = menu.addAction(self._ui_str("vbRename") + "\u2026")
+        close = menu.addAction(_amp(self._ui_str("vbClose") % name))
         # not the main one: its jar is the browser's own, it came back
         # at the next start with every login, and in the meantime tabs
         # that fall back to "main" landed in a browser on no bar
@@ -28944,7 +28994,8 @@ class Browser(QMainWindow):
             self._close_session(sid)
         elif chosen is rename:
             new, ok = QInputDialog.getText(
-                self, "Rename browser", "Name:", text=name)
+                self, self._ui_str("vbRename"), self._ui_str("vbName"),
+                text=name)
             new = new.strip()
             if ok and new and all(e["name"].casefold() != new.casefold()
                                   or e["sid"] == sid
@@ -29455,12 +29506,12 @@ class Browser(QMainWindow):
             action.triggered.connect(lambda _, g=g: self._goto_group(g))
         if listed:
             menu.addSeparator()
-        menu.addAction("New group\u2026").triggered.connect(self._new_group)
+        menu.addAction(self._ui_str("grpNew") + "\u2026").triggered.connect(self._new_group)
         # the groups he kept and closed ("Keep this group and close it"):
         # nothing anywhere brought one back, they sat in config.json
         kept = sorted(self.saved_groups())
         if kept:
-            sub = menu.addMenu("Kept groups")
+            sub = menu.addMenu(self._ui_str("grpKept"))
             for name in kept:
                 sub.addAction(_amp(name)).triggered.connect(
                     lambda _c=False, n=name: self.reopen_saved_group(n))
@@ -29469,7 +29520,8 @@ class Browser(QMainWindow):
 
     def _prompt_group(self):
         """Ask for a name and color; returns (name, color) or None."""
-        name, ok = QInputDialog.getText(self, "New group", "Group name:")
+        name, ok = QInputDialog.getText(
+            self, self._ui_str("grpNew"), self._ui_str("grpName"))
         name = name.strip()
         if not ok or not name or name in self.groups:
             return None
@@ -29477,7 +29529,8 @@ class Browser(QMainWindow):
         for label, color in GROUP_COLORS:
             pix = QPixmap(12, 12)
             pix.fill(QColor(color))
-            picker.addAction(QIcon(pix), label).setData(color)
+            picker.addAction(QIcon(pix), self._ui_str(
+                GROUP_COLOR_WORDS[label])).setData(color)
         chosen = picker.exec(
             self._menu_anchor(self._book))
         fallback = GROUP_COLORS[len(self.groups) % len(GROUP_COLORS)][1]
@@ -29646,21 +29699,21 @@ class Browser(QMainWindow):
         elif getattr(view, "pinned", False):
             pass   # nor a pinned one: pinning takes a tab out of groups
         elif group is None:
-            menu.addAction("Add tab to new group\u2026").triggered.connect(
+            menu.addAction(self._ui_str("grpAddNew") + "\u2026").triggered.connect(
                 lambda: self._tab_to_new_group(view))
             mine = [g for g in self.groups
                     if self.group_sessions.get(g, "main")
                     == getattr(view, "session", "main")]
             if mine:
-                sub = menu.addMenu("Add tab to group")
+                sub = menu.addMenu(self._ui_str("grpAdd"))
                 for g in mine:
                     sub.addAction(self._group_dot(g), _amp(g)).triggered.connect(
                         lambda _, g=g: self._move_tab_to_group(
                             self.tabs.indexOf(view), g))
         else:
-            menu.addAction("New tab in group").triggered.connect(
+            menu.addAction(self._ui_str("grpNewTab")).triggered.connect(
                 lambda: self.new_tab(group=group))
-            menu.addAction("Remove from group").triggered.connect(
+            menu.addAction(self._ui_str("grpRemove")).triggered.connect(
                 lambda: self._move_tab_to_group(self.tabs.indexOf(view), None))
         menu.addSeparator()
         ui = self._ui_str
@@ -29678,18 +29731,20 @@ class Browser(QMainWindow):
         menu.addAction(ui("tabUnmute") if view.page().isAudioMuted()
                        else ui("tabMute") + "  \u00b7  Ctrl+M"
                        ).triggered.connect(lambda: self.mute_tab(at()))
-        menu.addAction(ui("tabSolo")).triggered.connect(
-            lambda: self.solo_audio(at()))
-        menu.addAction(ui("tabUnlock") if getattr(view, "locked", False)
-                       else ui("tabLock")).triggered.connect(
-            lambda: self.lock_tab(at()))
         menu.addAction(ui("tabRename") + "\u2026").triggered.connect(
             lambda: self.rename_tab(at()))
-        menu.addAction(ui("tabPopOut")).triggered.connect(
+        # what is wanted now and then, one step further in
+        more = menu.addMenu(ui("tabMore"))
+        more.addAction(ui("tabSolo")).triggered.connect(
+            lambda: self.solo_audio(at()))
+        more.addAction(ui("tabUnlock") if getattr(view, "locked", False)
+                       else ui("tabLock")).triggered.connect(
+            lambda: self.lock_tab(at()))
+        more.addAction(ui("tabPopOut")).triggered.connect(
             lambda: self.pop_out_tab(at()))
-        menu.addAction(ui("tabAsApp")).triggered.connect(
+        more.addAction(ui("tabAsApp")).triggered.connect(
             lambda: self.open_as_app(self._tab_url(view), view=view))
-        menu.addAction(ui("tabPip")).triggered.connect(
+        more.addAction(ui("tabPip")).triggered.connect(
             lambda: self.media_tool("pip", view=view,
                                     then=self._pip_answer))
         menu.addSeparator()
@@ -29734,19 +29789,20 @@ class Browser(QMainWindow):
             lambda: self.copy_tab_urls("all"))
         copy.addAction(ui("tabCopyMd")).triggered.connect(
             lambda: self.copy_tab_urls("all", markdown=True))
-        menu.addAction(ui("tabsFromClipboard")).triggered.connect(
+        every = menu.addMenu(ui("tabsTools"))
+        every.addAction(ui("tabsFromClipboard")).triggered.connect(
             self.open_clipboard_urls)
-        menu.addAction(ui("tabsBookmarkAll")).triggered.connect(
+        every.addAction(ui("tabsBookmarkAll")).triggered.connect(
             self.bookmark_all_tabs)
-        sort = menu.addMenu(ui("tabsSort"))
+        sort = every.addMenu(ui("tabsSort"))
         sort.addAction(ui("tabsSortSite")).triggered.connect(
             lambda: self.sort_tabs("site"))
         sort.addAction(ui("tabsSortTitle")).triggered.connect(
             lambda: self.sort_tabs("title"))
         if view.url().host():
-            menu.addAction(ui("tabsGroupSite")).triggered.connect(
+            every.addAction(ui("tabsGroupSite")).triggered.connect(
                 lambda: self.group_site_tabs(at()))
-        menu.addAction(ui("tabsReload")).triggered.connect(
+        every.addAction(ui("tabsReload")).triggered.connect(
             lambda: self.reload_tabs(every=True))
         if self._can_auto_reload(view):
             self.auto_reload_menu(menu.addMenu(ui("autoReload")), view)
@@ -29756,32 +29812,33 @@ class Browser(QMainWindow):
         menu.addMenu(ui("tabsAll")).aboutToShow.connect(
             lambda m=menu.actions()[-1].menu(): (m.clear(),
                                                  self.all_tabs_menu(m)))
-        sets = menu.addMenu(ui("tabSetsMenu"))
+        sets = every.addMenu(ui("tabSetsMenu"))
         sets.aboutToShow.connect(
             lambda m=sets: (m.clear(), self.tabsets_menu(m)))
-        spaces = menu.addMenu(ui("wsMenu"))
+        spaces = every.addMenu(ui("wsMenu"))
         spaces.aboutToShow.connect(
             lambda m=spaces: (m.clear(), self.workspace_menu(m)))
-        aside = menu.addMenu(ui("asideMenu"))
+        aside = every.addMenu(ui("asideMenu"))
         aside.aboutToShow.connect(
             lambda m=aside: (m.clear(), self.aside_menu(m)))
-        menu.addAction(ui("tabsExport") + "\u2026").triggered.connect(
+        every.addAction(ui("tabsExport") + "\u2026").triggered.connect(
             self.ask_export_tabs)
-        menu.addAction(ui("tabsImport") + "\u2026").triggered.connect(
+        every.addAction(ui("tabsImport") + "\u2026").triggered.connect(
             self.ask_import_tabs)
         menu.addSeparator()
         menu.addAction(ui("tabClose") + "  \u00b7  Ctrl+W").triggered.connect(
             lambda: self.close_tab(at()))
-        menu.addAction(ui("tabCloseOthers")).triggered.connect(
+        shut = menu.addMenu(ui("tabCloseMore"))
+        shut.addAction(ui("tabCloseOthers")).triggered.connect(
             lambda: self.close_other_tabs(at()))
-        menu.addAction(ui("tabCloseRight")).triggered.connect(
+        shut.addAction(ui("tabCloseRight")).triggered.connect(
             lambda: self.close_other_tabs(at(), "right"))
-        menu.addAction(ui("tabCloseLeft")).triggered.connect(
+        shut.addAction(ui("tabCloseLeft")).triggered.connect(
             lambda: self.close_other_tabs(at(), "left"))
-        menu.addAction(ui("tabCloseDupes")).triggered.connect(
+        shut.addAction(ui("tabCloseDupes")).triggered.connect(
             self.close_duplicate_tabs)
         if view.url().host():
-            menu.addAction(ui("tabCloseSite")).triggered.connect(
+            shut.addAction(ui("tabCloseSite")).triggered.connect(
                 lambda: self.close_site_tabs(at()))
         menu.exec(where if where is not None else self._strip_point(index))
         # every right click built a menu of some seventy actions whose
@@ -37911,28 +37968,30 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
     def _header_menu(self, index, where=None):
         group = self.tabs.widget(index).group_header
         menu = QMenu(self)
-        menu.addAction("New tab in group").triggered.connect(
+        menu.addAction(self._ui_str("grpNewTab")).triggered.connect(
             lambda: self.new_tab(group=group))
-        menu.addAction("Rename\u2026").triggered.connect(
+        menu.addAction(self._ui_str("grpRename") + "\u2026").triggered.connect(
             lambda: self._rename_dialog(group))
-        colors = menu.addMenu("Color")
+        colors = menu.addMenu(self._ui_str("grpColour"))
         for label, color in GROUP_COLORS:
             pix = QPixmap(12, 12)
             pix.fill(QColor(color))
-            colors.addAction(QIcon(pix), label).triggered.connect(
+            colors.addAction(QIcon(pix), self._ui_str(
+                GROUP_COLOR_WORDS[label])).triggered.connect(
                 lambda _, c=color: self._set_group_color(group, c))
         menu.addAction(self._ui_str("tabsReloadGroup")).triggered.connect(
             lambda: self.reload_tabs(group=group))
         menu.addSeparator()
-        menu.addAction("Ungroup").triggered.connect(
+        menu.addAction(self._ui_str("grpUngroup")).triggered.connect(
             lambda: self.ungroup(group))
-        menu.addAction("Close group").triggered.connect(
+        menu.addAction(self._ui_str("grpClose")).triggered.connect(
             lambda: self.delete_group(group))
         menu.exec(where if where is not None else self._strip_point(index))
 
     def _rename_dialog(self, group):
         name, ok = QInputDialog.getText(
-            self, "Rename group", "Group name:", text=group)
+            self, self._ui_str("grpRename"), self._ui_str("grpName"),
+            text=group)
         if ok:
             self._rename_group(group, name)
 
@@ -57167,7 +57226,11 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         self.apply_site_privacy(view, url)
         self._apply_site_text(view, url)
         # never clobber the bar while the user is typing in it
-        if view is self.current() and not self.urlbar.hasFocus():
+        # (an empty bar nobody has typed in has nothing to lose: a link
+        # opened from another program left it blank over the new page)
+        if view is self.current() and (
+                not self.urlbar.hasFocus()
+                or not (self.urlbar.text() or self.urlbar.isModified())):
             if url == START_PAGE:
                 self.urlbar.clear()
                 self.urlbar.set_parts("", "", "")
@@ -60860,7 +60923,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         lay.setContentsMargins(14, 8, 8, 8)
         lay.setSpacing(10)
         self._toast_label = QLabel(message)
-        restart = QToolButton(text="Restart now")
+        restart = QToolButton(text=self._ui_str("restartNow"))
         close = QToolButton(text="\u2715", objectName="tabclose")
         lay.addWidget(self._toast_label)
         lay.addWidget(restart)
@@ -60891,7 +60954,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
             menu.addAction(mark + p["label"]).triggered.connect(
                 lambda _, n=p["name"]: self.set_active_proxy(n))
         menu.addSeparator()
-        menu.addAction("Manage profiles\u2026").triggered.connect(
+        menu.addAction(self._ui_str("proxyManage") + "\u2026").triggered.connect(
             self.open_settings)
         menu.exec(self._menu_anchor(self._proxy_btn))
 
@@ -60907,8 +60970,8 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         active = self.config.get("activeProxy", "system")
         label = {"system": "System", "direct": "Direct"}.get(active, active)
         rules = self._has_proxy_rules()
-        btn.setToolTip("Proxy: " + label
-                       + (" + site rules" if rules else ""))
+        btn.setToolTip(self._ui_str("proxyTipRules" if rules else "proxyTip")
+                       % label)
         # tinted whenever a proxy can actually route traffic
         btn.setStyleSheet(tint(
             "QToolButton { color: %s; }" %
@@ -75231,7 +75294,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         # it, so "Plugin installed" came with an "Update now" button that
         # pulled the browser -- or, with another toast up, relabelled
         # that one (the save-password question among them)
-        self.flash("Plugin installed \u2713")
+        self.flash(self._ui_str("plugInstalled") + " \u2713")
 
     def _plugin_downloaded(self, request):
         if request.isFinished() and request.state() == \
@@ -75269,7 +75332,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
 
     def add_plugin_from_file(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Add plugin", str(Path.home()),
+            self, self._ui_str("plugAdd"), str(Path.home()),
             "Userscripts (*.user.js *.js)")
         if not path:
             return
@@ -75505,11 +75568,8 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
         name = request.downloadFileName()
         if (name.endswith(".user.js") and not self._page_is_private(page)
                 and QMessageBox.question(
-                    self, "Install plugin?",
-                    literal("%s wants to install the plugin \u201c%s\u201d.\n\n"
-                    "A plugin runs on every website you open. Only "
-                    "install plugins you trust."
-                    % (request.url().host() or request.url().toString(),
+                    self, self._ui_str("plugAskT"),
+                    literal(self._ui_str("plugAskB") % (request.url().host() or request.url().toString(),
                        name))) == QMessageBox.StandardButton.Yes):
             # ...but never out of a private tab. A userscript puts
             # itself in the plugins folder and runs on every page from
@@ -78432,7 +78492,7 @@ html.__reader .__readerbody pre, html.__reader .__readerbody code {
                                                          permanent=True))
         colour = menu.addMenu(ui("bmColour"))
         for label, value in GROUP_COLORS:
-            colour.addAction(label).triggered.connect(
+            colour.addAction(ui(GROUP_COLOR_WORDS[label])).triggered.connect(
                 lambda _c=False, v=value: self.folder_colour(fid, v))
         colour.addAction(ui("bmColourNone")).triggered.connect(
             lambda: self.folder_colour(fid, ""))

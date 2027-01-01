@@ -235,8 +235,8 @@ import ast as _ast
 _tree = _ast.parse(open(B.__file__, encoding="utf-8").read())
 _plugin = [n for n in _ast.walk(_tree) if isinstance(n, _ast.Call)
            and getattr(n.func, "attr", "") == "question"
-           and any(isinstance(a, _ast.Constant) and a.value == "Install plugin?"
-                   for a in n.args)]
+           and any(isinstance(c, _ast.Constant) and c.value == "plugAskT"
+                   for a in n.args for c in _ast.walk(a))]
 check("the install-plugin question wraps its page-made text",
       _plugin and isinstance(_plugin[0].args[2], _ast.Call)
       and getattr(_plugin[0].args[2].func, "id", "") == "literal")
